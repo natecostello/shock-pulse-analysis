@@ -56,8 +56,19 @@ def compute_instantaneous_rms(
         >>> irms = compute_instantaneous_rms(acceleration)
         >>> peak_amplitude = np.max(irms)
     """
-    # TODO: Implement instantaneous RMS computation
-    raise NotImplementedError("Instantaneous RMS computation not yet implemented")
+    # Validate input
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Remove DC offset if requested (recommended per MIL-STD-810H)
+    if remove_dc:
+        signal = signal - np.mean(signal)
+
+    # Per MIL-STD-810H: a_irms(t) = sqrt(a²(t)) = |a(t)|
+    # Computed point-by-point, no smoothing
+    irms = np.abs(signal)
+
+    return irms
 
 
 def find_peak_irms(
