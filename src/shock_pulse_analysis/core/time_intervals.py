@@ -171,8 +171,48 @@ def identify_t_e(
         >>> t_e, end_idx = identify_t_e(signal, fs, t_pre_idx, noise_level)
         >>> print(f"Shock duration: {t_e:.3f} s")
     """
-    # TODO: Implement T_e identification
-    raise NotImplementedError("T_e identification not yet implemented")
+    # Get shock region (from t_pre_idx to end)
+    shock_region = signal[t_pre_idx:]
+
+    if shock_region.size == 0:
+        return 0.0, t_pre_idx
+
+    # Compute instantaneous RMS (|a(t)|) per MIL-STD-810H
+    irms = np.abs(shock_region)
+
+    # Find peak amplitude (A_pk)
+    peak_irms = np.max(irms)
+    if peak_irms == 0:
+        return 0.0, t_pre_idx
+
+    # Compute termination threshold from decay_db
+    # decay_db is negative (e.g., -20 means 10% of peak)
+    decay_factor = 10 ** (decay_db / 20)
+    termination_threshold = peak_irms * decay_factor
+
+    # Also consider noise floor as minimum threshold
+    # Termination is the larger of the decay-based threshold and noise floor
+    effective_threshold = max(termination_threshold, noise_floor_level)
+
+    # Find the last sample where irms exceeds the threshold
+    above_threshold = irms > effective_threshold
+    above_indices = np.where(above_threshold)[0]
+
+    if len(above_indices) == 0:
+        # Signal never exceeds threshold - return minimal duration
+        return 0.0, t_pre_idx
+
+    # Termination is just after the last sample above threshold
+    last_above_idx = above_indices[-1]
+    t_e_end_idx = t_pre_idx + last_above_idx + 1  # +1 for next sample
+
+    # Clamp to signal length
+    t_e_end_idx = min(t_e_end_idx, len(signal) - 1)
+
+    # Calculate T_e duration
+    t_e_duration = (t_e_end_idx - t_pre_idx) / sample_rate
+
+    return t_e_duration, int(t_e_end_idx)
 
 
 def identify_t_E(
