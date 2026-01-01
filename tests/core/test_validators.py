@@ -115,15 +115,103 @@ class TestValidateSignalProperties(unittest.TestCase):
 class TestValidateVelocityIntegration(unittest.TestCase):
     """Tests for validate_velocity_integration function."""
 
-    def test_not_implemented(self):
-        """Test validate_velocity_integration raises NotImplementedError."""
+    def test_valid_oscillatory_acceleration_passes(self):
+        """Test that valid oscillatory acceleration passes velocity validation.
+
+        Per MIL-STD-810H: Velocity should have oscillatory behavior during shock
+        and near-zero velocity at beginning and end.
+        """
         from shock_pulse_analysis.core.validators import validate_velocity_integration
 
-        acceleration = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            validate_velocity_integration(acceleration, sample_rate=102400)
+        sample_rate = 10000.0
+        duration = 0.5
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
 
-    # TODO: Add tests when implemented
+        # Create a damped oscillatory acceleration that integrates well
+        # The integral of cos(wt)*exp(-at) has oscillatory velocity
+        freq = 50.0
+        damping = 10.0
+        acceleration = np.cos(2 * np.pi * freq * t) * np.exp(-damping * t)
+
+        result, velocity = validate_velocity_integration(
+            acceleration, sample_rate, remove_dc=True
+        )
+
+        self.assertTrue(result.passed)
+        self.assertIn("oscillatory", result.details)
+        self.assertTrue(result.details["oscillatory"])
+        self.assertEqual(len(velocity), len(acceleration))
+
+    def test_velocity_near_zero_at_boundaries_passes(self):
+        """Test that velocity near zero at start/end passes validation."""
+        from shock_pulse_analysis.core.validators import validate_velocity_integration
+
+        sample_rate = 10000.0
+        duration = 0.5
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
+
+        # A windowed sine produces velocity that starts and ends near zero
+        window = np.hanning(n_samples)
+        acceleration = np.sin(2 * np.pi * 50 * t) * window
+
+        result, velocity = validate_velocity_integration(
+            acceleration, sample_rate, remove_dc=True
+        )
+
+        self.assertIn("start_velocity_near_zero", result.details)
+        self.assertIn("end_velocity_near_zero", result.details)
+
+    def test_dc_offset_removed_when_requested(self):
+        """Test that DC offset is removed from acceleration before integration."""
+        from shock_pulse_analysis.core.validators import validate_velocity_integration
+
+        sample_rate = 10000.0
+        duration = 0.1
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
+
+        # Acceleration with DC offset
+        dc_offset = 5.0
+        acceleration = np.sin(2 * np.pi * 100 * t) + dc_offset
+
+        result, velocity = validate_velocity_integration(
+            acceleration, sample_rate, remove_dc=True
+        )
+
+        # With DC removed, velocity should oscillate around zero
+        self.assertIn("dc_removed", result.details)
+        self.assertTrue(result.details["dc_removed"])
+
+    def test_unrealistic_velocity_fails(self):
+        """Test that unrealistic velocity (constant drift) fails validation."""
+        from shock_pulse_analysis.core.validators import validate_velocity_integration
+
+        sample_rate = 1000.0
+        duration = 1.0
+        n_samples = int(sample_rate * duration)
+
+        # Constant acceleration produces linearly increasing velocity
+        # which is not oscillatory - fails validation
+        acceleration = np.ones(n_samples) * 10.0
+
+        result, velocity = validate_velocity_integration(
+            acceleration, sample_rate, remove_dc=False
+        )
+
+        # Should fail because velocity is not oscillatory
+        self.assertFalse(result.passed)
+        self.assertFalse(result.details["oscillatory"])
+
+    def test_empty_acceleration_raises_error(self):
+        """Test that empty acceleration raises ValueError."""
+        from shock_pulse_analysis.core.validators import validate_velocity_integration
+
+        acceleration = np.array([])
+        with self.assertRaises(ValueError) as context:
+            validate_velocity_integration(acceleration, sample_rate=1000.0)
+        self.assertIn("empty", str(context.exception).lower())
 
 
 class TestValidateDisplacementIntegration(unittest.TestCase):

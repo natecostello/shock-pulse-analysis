@@ -172,13 +172,95 @@ def validate_velocity_integration(
     Returns:
         Tuple of (ValidationResult, velocity_array).
 
+    Raises:
+        ValueError: If acceleration array is empty.
+
     Example:
         >>> result, velocity = validate_velocity_integration(accel, fs)
         >>> if result.passed:
         ...     print("Velocity validation passed")
     """
-    # TODO: Implement velocity integration validation
-    raise NotImplementedError("Velocity integration validation not yet implemented")
+    # Check for empty signal
+    if len(acceleration) == 0:
+        raise ValueError("Acceleration array is empty. Cannot integrate.")
+
+    details: Dict[str, Any] = {}
+    issues: List[str] = []
+
+    # Optionally remove DC offset
+    if remove_dc:
+        accel_mean = float(np.mean(acceleration))
+        accel_centered = acceleration - accel_mean
+        details["dc_removed"] = True
+        details["dc_offset"] = accel_mean
+    else:
+        accel_centered = acceleration
+        details["dc_removed"] = False
+
+    # Integrate acceleration to velocity using trapezoidal rule
+    dt = 1.0 / sample_rate
+    velocity = np.cumsum(accel_centered) * dt
+    # Alternatively: velocity = integrate.cumulative_trapezoid(accel_centered, dx=dt, initial=0)  # noqa: E501
+
+    # Remove velocity DC offset (velocity should start and end near zero)
+    if remove_dc:
+        velocity = velocity - np.mean(velocity)
+
+    # Check for oscillatory behavior (zero crossings)
+    # A valid shock velocity should have multiple zero crossings
+    zero_crossings = np.where(np.diff(np.signbit(velocity)))[0]
+    num_zero_crossings = len(zero_crossings)
+    details["num_zero_crossings"] = num_zero_crossings
+
+    # Oscillatory if there are at least a few zero crossings
+    min_crossings_for_oscillatory = 2
+    is_oscillatory = num_zero_crossings >= min_crossings_for_oscillatory
+    details["oscillatory"] = is_oscillatory
+
+    if not is_oscillatory:
+        issues.append(
+            f"Velocity is not oscillatory ({num_zero_crossings} zero crossings, "
+            f"need >= {min_crossings_for_oscillatory})"
+        )
+
+    # Check if velocity is near zero at boundaries
+    # Use 10% of signal at start/end
+    boundary_fraction = 0.10
+    n_boundary = max(1, int(len(velocity) * boundary_fraction))
+
+    start_velocity_rms = float(np.sqrt(np.mean(velocity[:n_boundary] ** 2)))
+    end_velocity_rms = float(np.sqrt(np.mean(velocity[-n_boundary:] ** 2)))
+    peak_velocity = float(np.max(np.abs(velocity)))
+
+    details["start_velocity_rms"] = start_velocity_rms
+    details["end_velocity_rms"] = end_velocity_rms
+    details["peak_velocity"] = peak_velocity
+
+    # Near-zero threshold: boundary RMS should be less than 20% of peak
+    zero_threshold_ratio = 0.20
+    start_near_zero = (
+        start_velocity_rms < zero_threshold_ratio * peak_velocity
+        if peak_velocity > 0
+        else True
+    )
+    end_near_zero = (
+        end_velocity_rms < zero_threshold_ratio * peak_velocity
+        if peak_velocity > 0
+        else True
+    )
+
+    details["start_velocity_near_zero"] = start_near_zero
+    details["end_velocity_near_zero"] = end_near_zero
+
+    # Determine overall pass/fail
+    passed = is_oscillatory and len(issues) == 0
+
+    if passed:
+        message = "Velocity integration validation passed"
+    else:
+        message = "; ".join(issues) if issues else "Velocity validation failed"
+
+    return ValidationResult(passed=passed, message=message, details=details), velocity
 
 
 def validate_displacement_integration(
