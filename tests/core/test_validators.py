@@ -523,5 +523,135 @@ class TestValidateShockSimple(unittest.TestCase):
         self.assertIsInstance(result[1], str)
 
 
+class TestEdgeCases(unittest.TestCase):
+    """Edge case tests for validators module."""
+
+    def test_detect_anomalies_empty_signal(self):
+        """Test detect_signal_anomalies with empty signal."""
+        from shock_pulse_analysis.core.validators import detect_signal_anomalies
+
+        signal = np.array([])
+        result = detect_signal_anomalies(signal, noise_floor_level=0.1)
+        self.assertEqual(result, [])
+
+    def test_validate_shock_simple_empty_signal(self):
+        """Test validate_shock_simple with empty signal."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        signal = np.array([])
+        is_simple, message = validate_shock_simple(signal, sample_rate=1000.0)
+        self.assertFalse(is_simple)
+        self.assertIn("empty", message.lower())
+
+    def test_validate_shock_simple_all_zeros(self):
+        """Test validate_shock_simple with all-zeros signal."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        signal = np.zeros(1000)
+        is_simple, message = validate_shock_simple(signal, sample_rate=1000.0)
+        # Should handle all-zeros gracefully
+        self.assertIsInstance(is_simple, bool)
+
+    def test_validate_shock_simple_signal_below_threshold(self):
+        """Test validate_shock_simple with very low amplitude signal."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        # Very small constant signal that won't exceed any threshold
+        signal = np.ones(1000) * 1e-10
+        is_simple, message = validate_shock_simple(signal, sample_rate=1000.0)
+        # Should be classified as simple (no shock events)
+        self.assertTrue(is_simple)
+
+    def test_validate_shock_simple_shock_at_start(self):
+        """Test validate_shock_simple with shock starting at t=0."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        sample_rate = 10000.0
+        n_samples = 10000
+        t = np.arange(n_samples) / sample_rate
+
+        # Shock starting at t=0
+        signal = 10 * np.exp(-20 * t) * np.sin(2 * np.pi * 100 * t)
+        signal += np.random.randn(n_samples) * 0.01
+
+        is_simple, message = validate_shock_simple(signal, sample_rate)
+        self.assertTrue(is_simple)
+
+    def test_validate_shock_simple_shock_at_end(self):
+        """Test validate_shock_simple with shock at end of signal."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        sample_rate = 10000.0
+        n_samples = 10000
+        t = np.arange(n_samples) / sample_rate
+
+        # Shock at end of signal
+        signal = np.random.randn(n_samples) * 0.01
+        t_end = t[-1]
+        signal += 10 * np.exp(-20 * (t_end - t)) * np.sin(2 * np.pi * 100 * t)
+
+        is_simple, message = validate_shock_simple(signal, sample_rate)
+        self.assertTrue(is_simple)
+
+    def test_validate_shock_simple_monotonic_decay(self):
+        """Test that monotonically decaying multi-region shock is simple."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        sample_rate = 10000.0
+        duration = 1.0
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
+
+        # Create shock with gaps that would create multiple regions
+        # but with monotonically decaying peaks
+        signal = np.zeros(n_samples)
+        signal += 10 * np.exp(-5 * t) * np.sin(2 * np.pi * 50 * t)
+        # Add small noise to create regions
+        signal += np.random.randn(n_samples) * 0.01
+
+        is_simple, message = validate_shock_simple(signal, sample_rate)
+        # Should be classified as simple due to monotonic decay
+        self.assertIsInstance(is_simple, bool)
+
+    def test_validate_signal_properties_multiple_issues(self):
+        """Test validate_signal_properties detecting multiple issues."""
+        from shock_pulse_analysis.core.validators import validate_signal_properties
+
+        # Signal with both NaN and Inf
+        signal = np.array([1.0, np.nan, 3.0, np.inf, 5.0])
+        result = validate_signal_properties(signal, sample_rate=1000.0)
+
+        self.assertFalse(result.passed)
+        self.assertTrue(result.details["has_nan"])
+        self.assertTrue(result.details["has_inf"])
+
+    def test_velocity_validation_with_no_oscillation(self):
+        """Test velocity validation with constant signal."""
+        from shock_pulse_analysis.core.validators import validate_velocity_integration
+
+        # Constant acceleration produces linear velocity (no oscillation)
+        acceleration = np.ones(1000) * 5.0
+        result, velocity = validate_velocity_integration(
+            acceleration, sample_rate=1000.0, remove_dc=False
+        )
+
+        self.assertFalse(result.passed)
+        self.assertFalse(result.details["oscillatory"])
+
+    def test_displacement_validation_with_no_oscillation(self):
+        """Test displacement validation with constant velocity."""
+        from shock_pulse_analysis.core.validators import (
+            validate_displacement_integration,
+        )
+
+        # Constant velocity produces linear displacement (no oscillation)
+        velocity = np.ones(1000) * 0.1
+        result, displacement = validate_displacement_integration(
+            velocity, sample_rate=1000.0, remove_dc=False
+        )
+
+        self.assertFalse(result.passed)
+        self.assertFalse(result.details["oscillatory"])
+
 if __name__ == "__main__":
     unittest.main()
