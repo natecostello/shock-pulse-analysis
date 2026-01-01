@@ -90,8 +90,54 @@ def identify_t_pre(
         >>> t_pre, idx = identify_t_pre(signal, fs, noise_level)
         >>> print(f"Pre-shock duration: {t_pre:.3f} s (ends at sample {idx})")
     """
-    # TODO: Implement T_pre identification
-    raise NotImplementedError("T_pre identification not yet implemented")
+    # Validate inputs
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Detection threshold: signal above this is considered "shock"
+    threshold = noise_floor_level * threshold_multiplier
+
+    # Find first sample where absolute value exceeds threshold
+    above_threshold = np.abs(signal) > threshold
+    shock_indices = np.where(above_threshold)[0]
+
+    if len(shock_indices) == 0:
+        raise ValueError("No shock onset detected in signal")
+
+    first_above_idx = shock_indices[0]
+
+    # Handle case where shock starts immediately (no pre-shock region)
+    if first_above_idx == 0:
+        return 0.0, 0
+
+    # Find the zero crossing just before the first above-threshold sample
+    # Look backwards from first_above_idx to find where signal crosses zero
+    # The zero crossing is the last sign change before the large excursion
+
+    # Search region: from start to first_above_idx
+    pre_shock_region = signal[:first_above_idx + 1]
+
+    # Find sign changes (zero crossings) in the pre-shock region
+    # A sign change occurs where sign[i] != sign[i+1]
+    signs = np.sign(pre_shock_region)
+    # Handle exact zeros as positive for continuity
+    signs[signs == 0] = 1
+    sign_changes = np.where(np.diff(signs) != 0)[0]
+
+    if len(sign_changes) > 0:
+        # Get the last zero crossing before the first above-threshold sample
+        # sign_changes gives indices where the change happens (between i and i+1)
+        # We want the index after the crossing (the zero crossing point)
+        last_crossing = sign_changes[-1] + 1
+        t_pre_end_idx = last_crossing
+    else:
+        # No zero crossing found - use first above threshold
+        t_pre_end_idx = first_above_idx
+
+    # Calculate T_pre duration
+    t_pre_duration = t_pre_end_idx / sample_rate
+
+    return t_pre_duration, int(t_pre_end_idx)
 
 
 def identify_t_e(
