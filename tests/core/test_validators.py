@@ -217,17 +217,109 @@ class TestValidateVelocityIntegration(unittest.TestCase):
 class TestValidateDisplacementIntegration(unittest.TestCase):
     """Tests for validate_displacement_integration function."""
 
-    def test_not_implemented(self):
-        """Test validate_displacement_integration raises NotImplementedError."""
+    def test_valid_oscillatory_velocity_passes(self):
+        """Test that valid oscillatory velocity passes displacement validation.
+
+        Per MIL-STD-810H: Integration of velocity to displacement should produce
+        reasonable, physically realizable values.
+        """
         from shock_pulse_analysis.core.validators import (
             validate_displacement_integration,
         )
 
-        velocity = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            validate_displacement_integration(velocity, sample_rate=102400)
+        sample_rate = 10000.0
+        duration = 0.5
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
 
-    # TODO: Add tests when implemented
+        # Create oscillatory velocity that integrates to reasonable displacement
+        freq = 50.0
+        velocity = 0.1 * np.sin(2 * np.pi * freq * t) * np.exp(-5 * t)
+
+        result, displacement = validate_displacement_integration(
+            velocity, sample_rate, remove_dc=True
+        )
+
+        self.assertTrue(result.passed)
+        self.assertEqual(len(displacement), len(velocity))
+        self.assertIn("peak_displacement", result.details)
+
+    def test_displacement_physically_realizable(self):
+        """Test that displacement values are physically realizable."""
+        from shock_pulse_analysis.core.validators import (
+            validate_displacement_integration,
+        )
+
+        sample_rate = 10000.0
+        duration = 0.5
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
+
+        # Small velocity should produce small displacement
+        velocity = 0.01 * np.sin(2 * np.pi * 100 * t)
+
+        result, displacement = validate_displacement_integration(
+            velocity, sample_rate, remove_dc=True
+        )
+
+        self.assertIn("peak_displacement", result.details)
+        # Peak displacement should be reasonable (not extremely large)
+        self.assertLess(result.details["peak_displacement"], 1000.0)
+
+    def test_dc_offset_removed_when_requested(self):
+        """Test that DC offset is removed from velocity before integration."""
+        from shock_pulse_analysis.core.validators import (
+            validate_displacement_integration,
+        )
+
+        sample_rate = 10000.0
+        duration = 0.1
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
+
+        # Velocity with DC offset
+        dc_offset = 1.0
+        velocity = np.sin(2 * np.pi * 100 * t) + dc_offset
+
+        result, displacement = validate_displacement_integration(
+            velocity, sample_rate, remove_dc=True
+        )
+
+        self.assertIn("dc_removed", result.details)
+        self.assertTrue(result.details["dc_removed"])
+
+    def test_non_oscillatory_displacement_warning(self):
+        """Test that non-oscillatory displacement produces warning."""
+        from shock_pulse_analysis.core.validators import (
+            validate_displacement_integration,
+        )
+
+        sample_rate = 1000.0
+        duration = 1.0
+        n_samples = int(sample_rate * duration)
+
+        # Constant velocity produces linearly increasing displacement
+        velocity = np.ones(n_samples) * 0.1
+
+        result, displacement = validate_displacement_integration(
+            velocity, sample_rate, remove_dc=False
+        )
+
+        # Should fail or warn because displacement is not oscillatory
+        self.assertFalse(result.passed)
+        self.assertIn("oscillatory", result.details)
+        self.assertFalse(result.details["oscillatory"])
+
+    def test_empty_velocity_raises_error(self):
+        """Test that empty velocity raises ValueError."""
+        from shock_pulse_analysis.core.validators import (
+            validate_displacement_integration,
+        )
+
+        velocity = np.array([])
+        with self.assertRaises(ValueError) as context:
+            validate_displacement_integration(velocity, sample_rate=1000.0)
+        self.assertIn("empty", str(context.exception).lower())
 
 
 class TestDetectSignalAnomalies(unittest.TestCase):
