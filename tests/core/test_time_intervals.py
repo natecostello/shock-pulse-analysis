@@ -145,9 +145,7 @@ class TestIdentifyTPre(unittest.TestCase):
         from shock_pulse_analysis.core.time_intervals import identify_t_pre
 
         with self.assertRaises(ValueError):
-            identify_t_pre(
-                np.array([]), sample_rate=10000, noise_floor_level=0.01
-            )
+            identify_t_pre(np.array([]), sample_rate=10000, noise_floor_level=0.01)  # noqa: E501
 
     def test_immediate_shock_at_start(self):
         """Test when shock starts immediately (no pre-shock region)."""
@@ -376,14 +374,12 @@ class TestIdentifyTEInterval(unittest.TestCase):
 
         # With CF=3: threshold = 100/3 ≈ 33
         t_E_cf3, _, _, thresh_cf3 = identify_t_E(
-            signal, sample_rate, t_pre_idx=0,
-            t_e_idx=len(signal), crest_factor=3.0
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal), crest_factor=3.0  # noqa: E501
         )
 
         # With CF=5: threshold = 100/5 = 20 (lower threshold → T_E)
         t_E_cf5, _, _, thresh_cf5 = identify_t_E(
-            signal, sample_rate, t_pre_idx=0,
-            t_e_idx=len(signal), crest_factor=5.0
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal), crest_factor=5.0  # noqa: E501
         )
 
         # CF=5 should have lower threshold
@@ -457,8 +453,7 @@ class TestIdentifyTEInterval(unittest.TestCase):
         )
 
         _, _, _, threshold = identify_t_E(
-            signal, sample_rate, t_pre_idx=0,
-            t_e_idx=len(signal), crest_factor=4.0
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal), crest_factor=4.0  # noqa: E501
         )
 
         # Threshold should be A_pk / CF = 60 / 4 = 15
@@ -476,8 +471,7 @@ class TestIdentifyTEInterval(unittest.TestCase):
         # With low amplitude, threshold will be high relative to signal
         # This shouldn't crash - should return minimal/zero T_E
         t_E, start_idx, end_idx, _ = identify_t_E(
-            signal, sample_rate, t_pre_idx=0,
-            t_e_idx=len(signal), crest_factor=3.0
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal), crest_factor=3.0  # noqa: E501
         )
 
         # T_E should be 0 or minimal since all signal is at same level
@@ -741,8 +735,7 @@ class TestComputeAllIntervals(unittest.TestCase):
 
         # Custom CF
         config = {"crest_factor": 5.0}
-        result_custom = compute_all_intervals(
-            signal, sample_rate, config=config)
+        result_custom = compute_all_intervals(signal, sample_rate, config=config)  # noqa: E501
 
         # Verify CF override was applied
         self.assertEqual(result_custom.crest_factor, 5.0)
