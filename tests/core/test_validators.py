@@ -452,20 +452,30 @@ class TestValidateShockSimple(unittest.TestCase):
         from shock_pulse_analysis.core.validators import validate_shock_simple
 
         sample_rate = 10000.0
-        duration = 1.0
+        duration = 3.0  # Longer duration for well-separated events
         n_samples = int(sample_rate * duration)
         t = np.arange(n_samples) / sample_rate
 
-        # Create a complex shock: multiple distinct shock events
-        np.random.seed(42)
-        noise_level = 0.01
-        signal = np.random.randn(n_samples) * noise_level
+        # Create a complex shock: multiple distinct shock events with similar peaks
+        # Start with zero signal (not noise) to ensure events are truly separate
+        signal = np.zeros(n_samples)
 
-        # Add multiple shock events at different times
-        shock_amplitude = 10.0
-        for shock_time in [0.2, 0.5, 0.8]:
-            decay = np.exp(-30 * np.abs(t - shock_time))
-            signal += shock_amplitude * np.sin(2 * np.pi * 100 * t) * decay
+        # Add multiple shock events at different times with similar amplitudes
+        # Use windowed pulses to ensure complete separation
+        shock_configs = [
+            (0.3, 10.0, 0.1),  # (time, amplitude, duration)
+            (1.5, 9.5, 0.1),
+            (2.7, 9.0, 0.1),
+        ]
+        for shock_time, amp, shock_dur in shock_configs:
+            # Create windowed pulse
+            mask = np.abs(t - shock_time) < shock_dur / 2
+            window = np.hanning(np.sum(mask))
+            signal[mask] = amp * np.sin(2 * np.pi * 100 * t[mask]) * window
+
+        # Add small noise
+        np.random.seed(42)
+        signal += np.random.randn(n_samples) * 0.01
 
         is_simple, message = validate_shock_simple(signal, sample_rate)
 

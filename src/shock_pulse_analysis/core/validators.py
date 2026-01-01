@@ -522,5 +522,88 @@ def validate_shock_simple(
         >>> if not is_simple:
         ...     print(f"Complex shock detected: {msg}")
     """
-    # TODO: Implement simple vs complex shock classification
-    raise NotImplementedError("Shock classification not yet implemented")
+    if len(signal) == 0:
+        return False, "Empty signal cannot be classified"
+
+    # Compute instantaneous RMS (absolute value)
+    signal_abs = np.abs(signal)
+
+    # Estimate noise floor from quietest 10% of signal
+    sorted_abs = np.sort(signal_abs)
+    noise_estimate = float(np.mean(sorted_abs[: len(sorted_abs) // 10]))
+    if noise_estimate == 0:
+        # For signals with many zeros, use median of non-zero values
+        nonzero = sorted_abs[sorted_abs > 0]
+        if len(nonzero) > 0:
+            noise_estimate = float(np.median(nonzero)) * 0.1
+        else:
+            noise_estimate = 1e-10
+
+    # Define threshold for "significant" signal (above noise)
+    # Use 10x noise floor as threshold for shock detection
+    shock_threshold = max(10.0 * noise_estimate, 0.01 * np.max(signal_abs))
+
+    # Find regions where signal exceeds threshold
+    above_threshold = signal_abs > shock_threshold
+
+    if not np.any(above_threshold):
+        return True, "Simple shock: no significant shock events detected"
+
+    # Find contiguous regions above threshold (shock events)
+    threshold_diff = np.diff(above_threshold.astype(int))
+    event_starts = np.where(threshold_diff == 1)[0] + 1
+    event_ends = np.where(threshold_diff == -1)[0] + 1
+
+    # Handle edge cases
+    if above_threshold[0]:
+        event_starts = np.concatenate([[0], event_starts])
+    if above_threshold[-1]:
+        event_ends = np.concatenate([event_ends, [len(signal)]])
+
+    # Merge events that are close together
+    # Use 5% of signal duration or 0.05 seconds, whichever is smaller
+    max_merge_time = 0.05  # 50ms maximum merge gap
+    merge_gap = min(int(0.05 * len(signal)), int(max_merge_time * sample_rate))
+    merged_events: List[Tuple[int, int]] = []
+
+    for start, end in zip(event_starts, event_ends):
+        if merged_events and (start - merged_events[-1][1]) < merge_gap:
+            # Merge with previous event
+            merged_events[-1] = (merged_events[-1][0], end)
+        else:
+            merged_events.append((start, end))
+
+    num_events = len(merged_events)
+
+    if num_events == 0:
+        return True, "Simple shock: signal below shock threshold"
+    elif num_events == 1:
+        event_start, event_end = merged_events[0]
+        event_duration = (event_end - event_start) / sample_rate
+        return True, (
+            f"Simple shock: single event detected "
+            f"(duration {event_duration:.4f}s)"
+        )
+    else:
+        # Multiple events detected - analyze if they could be one decaying shock
+        # or truly separate events
+        event_peaks = []
+        for start, end in merged_events:
+            event_peaks.append(float(np.max(signal_abs[start:end])))
+
+        # If peaks decay monotonically, it might still be a simple shock
+        # with complex decay behavior
+        is_monotonic_decay = all(
+            event_peaks[i] >= event_peaks[i + 1] for i in range(len(event_peaks) - 1)
+        )
+
+        if is_monotonic_decay and event_peaks[0] > 3 * event_peaks[-1]:
+            return True, (
+                f"Simple shock: {num_events} regions detected but monotonically "
+                f"decaying (likely single event with complex decay)"
+            )
+        else:
+            return False, (
+                f"Complex shock: {num_events} distinct shock events detected "
+                f"with peaks {[f'{p:.2f}' for p in event_peaks]}"
+            )
