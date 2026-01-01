@@ -161,17 +161,63 @@ class TestComputeIRMSdB(unittest.TestCase):
 class TestIdentifyShockRegionFromIRMS(unittest.TestCase):
     """Tests for identify_shock_region_from_irms function."""
 
-    def test_not_implemented(self):
-        """Test identify_shock_region_from_irms raises NotImplementedError."""
+    def test_identify_region_known_shock(self):
+        """Test shock region identification with synthetic shock."""
         from shock_pulse_analysis.core.instantaneous_rms import (
             identify_shock_region_from_irms,
         )
 
-        irms = np.abs(np.random.randn(1000))
-        with self.assertRaises(NotImplementedError):
-            identify_shock_region_from_irms(irms, sample_rate=102400)
+        # Create synthetic IRMS: low noise, shock pulse, low noise
+        sample_rate = 10000.0
+        irms = np.ones(10000) * 0.01  # Noise floor
 
-    # TODO: Add tests when implemented
+        # Add shock pulse at 0.3s to 0.5s (indices 3000-5000)
+        irms[3000:5000] = 10.0  # Peak = 10.0
+
+        start_idx, end_idx = identify_shock_region_from_irms(
+            irms, sample_rate, threshold_db=-20.0
+        )
+
+        # -20 dB from peak of 10 = 1.0
+        # Should capture the shock region roughly
+        self.assertLessEqual(start_idx, 3000)
+        self.assertGreaterEqual(end_idx, 5000)
+
+    def test_identify_region_threshold_sensitivity(self):
+        """Test different threshold levels affect region size."""
+        from shock_pulse_analysis.core.instantaneous_rms import (
+            identify_shock_region_from_irms,
+        )
+
+        sample_rate = 10000.0
+        # Gradual decay from peak
+        irms = np.zeros(10000)
+        irms[4000:6000] = 100.0  # Peak region
+        irms[3000:4000] = np.linspace(1.0, 100.0, 1000)  # Ramp up
+        irms[6000:7000] = np.linspace(100.0, 1.0, 1000)  # Ramp down
+        irms[:3000] = 0.1  # Noise
+        irms[7000:] = 0.1  # Noise
+
+        # More aggressive threshold should give smaller region
+        start_20, end_20 = identify_shock_region_from_irms(
+            irms, sample_rate, threshold_db=-20.0
+        )
+        start_40, end_40 = identify_shock_region_from_irms(
+            irms, sample_rate, threshold_db=-40.0
+        )
+
+        # -40 dB region should be >= -20 dB region
+        self.assertLessEqual(start_40, start_20)
+        self.assertGreaterEqual(end_40, end_20)
+
+    def test_identify_region_empty_raises(self):
+        """Test empty signal raises ValueError."""
+        from shock_pulse_analysis.core.instantaneous_rms import (
+            identify_shock_region_from_irms,
+        )
+
+        with self.assertRaises(ValueError):
+            identify_shock_region_from_irms(np.array([]), sample_rate=10000.0)
 
 
 if __name__ == "__main__":
