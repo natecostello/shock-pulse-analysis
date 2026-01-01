@@ -338,5 +338,33 @@ def compute_moving_average(
     Example:
         >>> smoothed = compute_moving_average(noisy_signal, window_size=10)
     """
-    # TODO: Implement moving average
-    raise NotImplementedError("Moving average not yet implemented")
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+    if window_size < 1:
+        raise ValueError(f"Window size must be >= 1, got {window_size}")
+
+    # Window size of 1 returns the original signal
+    if window_size == 1:
+        return signal.copy()
+
+    # Use convolution with uniform weights for moving average
+    # Pad signal at edges to maintain length
+    kernel = np.ones(window_size) / window_size
+
+    # Pad signal with edge values (reflect mode handles edge effects)
+    pad_size = window_size // 2
+    padded = np.pad(signal, (pad_size, pad_size), mode="edge")
+
+    # Apply convolution (valid mode since we've padded)
+    smoothed = np.convolve(padded, kernel, mode="valid")
+
+    # Ensure output matches input length
+    if len(smoothed) > len(signal):
+        smoothed = smoothed[: len(signal)]
+    elif len(smoothed) < len(signal):
+        # This shouldn't happen with proper padding, but handle just in case
+        smoothed = np.pad(smoothed, (0, len(signal) - len(smoothed)), mode="edge")
+
+    return smoothed
