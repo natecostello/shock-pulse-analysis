@@ -101,14 +101,63 @@ class TestLoadCSV(unittest.TestCase):
 class TestLoadASCII(unittest.TestCase):
     """Tests for load_ascii function."""
 
-    def test_not_implemented(self):
-        """Test load_ascii raises NotImplementedError."""
+    def setUp(self):
+        """Create temporary directory for test files."""
+        self.temp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_load_single_column(self):
+        """Test loading single column ASCII file."""
         from shock_pulse_analysis.utils.data_io import load_ascii
 
-        with self.assertRaises(NotImplementedError):
-            load_ascii("test.txt", sample_rate=102400)
+        filepath = os.path.join(self.temp_dir, "test_single.txt")
+        signal_data = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+        np.savetxt(filepath, signal_data)
 
-    # TODO: Add tests when implemented
+        signal = load_ascii(filepath, sample_rate=1000.0)
+
+        np.testing.assert_array_almost_equal(signal, signal_data)
+
+    def test_load_with_skip_rows(self):
+        """Test loading with header rows to skip."""
+        from shock_pulse_analysis.utils.data_io import load_ascii
+
+        filepath = os.path.join(self.temp_dir, "test_header.txt")
+        with open(filepath, "w") as f:
+            f.write("# Header line\n")
+            f.write("1.0\n")
+            f.write("2.0\n")
+            f.write("3.0\n")
+
+        signal = load_ascii(filepath, sample_rate=1000.0, skip_rows=1)
+
+        np.testing.assert_array_almost_equal(signal, [1.0, 2.0, 3.0])
+
+    def test_load_multi_column_select_index(self):
+        """Test loading specific column from multi-column file."""
+        from shock_pulse_analysis.utils.data_io import load_ascii
+
+        filepath = os.path.join(self.temp_dir, "test_multi.txt")
+        with open(filepath, "w") as f:
+            f.write("1.0 10.0 100.0\n")
+            f.write("2.0 20.0 200.0\n")
+            f.write("3.0 30.0 300.0\n")
+
+        signal = load_ascii(filepath, sample_rate=1000.0, column_index=1)
+
+        np.testing.assert_array_almost_equal(signal, [10.0, 20.0, 30.0])
+
+    def test_file_not_found(self):
+        """Test that FileNotFoundError raised for missing file."""
+        from shock_pulse_analysis.utils.data_io import load_ascii
+
+        with self.assertRaises(FileNotFoundError):
+            load_ascii("/nonexistent/path.txt", sample_rate=1000.0)
 
 
 class TestLoadMAT(unittest.TestCase):
