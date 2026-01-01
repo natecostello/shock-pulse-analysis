@@ -93,8 +93,20 @@ def find_peak_irms(
         >>> peak, idx, time = find_peak_irms(irms, sample_rate=102400)
         >>> print(f"Peak: {peak:.2f} G at t={time:.4f} s")
     """
-    # TODO: Implement peak finding
-    raise NotImplementedError("Peak IRMS finding not yet implemented")
+    # Validate input
+    if irms_signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Find peak value and index
+    peak_idx = int(np.argmax(irms_signal))
+    peak_value = float(irms_signal[peak_idx])
+
+    # Compute time if sample rate provided
+    peak_time: Optional[float] = None
+    if sample_rate is not None:
+        peak_time = peak_idx / sample_rate
+
+    return peak_value, peak_idx, peak_time
 
 
 def compute_irms_db(
