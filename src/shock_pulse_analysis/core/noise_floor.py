@@ -121,8 +121,18 @@ def compute_snr(
         >>> print(f"SNR: {snr:.1f} dB")
         >>> assert snr >= 60, "SNR requirement not met"
     """
-    # TODO: Implement SNR computation
-    raise NotImplementedError("SNR computation not yet implemented")
+    # Validate inputs
+    if noise_floor_level <= 0:
+        raise ValueError("noise_floor_level must be positive")
+
+    # Determine full scale value
+    if full_scale is None:
+        full_scale = float(np.max(np.abs(signal)))
+
+    # Compute SNR in dB (voltage-based: 20*log10)
+    snr_db = 20.0 * np.log10(full_scale / noise_floor_level)
+
+    return float(snr_db)
 
 
 def validate_noise_floor(
