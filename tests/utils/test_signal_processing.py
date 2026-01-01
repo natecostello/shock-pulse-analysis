@@ -153,6 +153,37 @@ class TestIntegrateSignal(unittest.TestCase):
         with self.assertRaises(ValueError):
             integrate_signal(signal, sample_rate=1000.0)
 
+    def test_invalid_sample_rate_raises_error(self):
+        """Test that invalid sample rate raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        signal = np.random.randn(100)
+        with self.assertRaises(ValueError):
+            integrate_signal(signal, sample_rate=0.0)
+        with self.assertRaises(ValueError):
+            integrate_signal(signal, sample_rate=-100.0)
+
+    def test_invalid_method_raises_error(self):
+        """Test that invalid method raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        signal = np.random.randn(100)
+        with self.assertRaises(ValueError):
+            integrate_signal(signal, sample_rate=1000.0, method="invalid")
+
+    def test_cumsum_method(self):
+        """Test cumsum integration method."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        signal = np.ones(100)  # constant signal
+        sample_rate = 100.0
+
+        result = integrate_signal(signal, sample_rate, method="cumsum", remove_dc=False)
+
+        # Should be cumulative sum * dt = [0.01, 0.02, 0.03, ...]
+        expected = np.arange(1, 101) / sample_rate
+        np.testing.assert_array_almost_equal(result, expected, decimal=5)
+
 
 class TestApplyBandpassFilter(unittest.TestCase):
     """Tests for apply_bandpass_filter function."""
@@ -252,6 +283,16 @@ class TestApplyHighpassFilter(unittest.TestCase):
         # Cutoff at 600 Hz is above Nyquist (500 Hz) for 1000 Hz sample rate
         with self.assertRaises(ValueError):
             apply_highpass_filter(signal, sample_rate=1000.0, cutoff_freq=600.0)
+
+    def test_negative_cutoff_raises_error(self):
+        """Test that negative cutoff frequency raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import apply_highpass_filter
+
+        signal = np.random.randn(1000)
+        with self.assertRaises(ValueError):
+            apply_highpass_filter(signal, sample_rate=1000.0, cutoff_freq=-10.0)
+        with self.assertRaises(ValueError):
+            apply_highpass_filter(signal, sample_rate=1000.0, cutoff_freq=0.0)
 
 
 class TestResampleSignal(unittest.TestCase):
