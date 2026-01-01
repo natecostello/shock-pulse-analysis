@@ -165,8 +165,15 @@ def compute_energy_threshold(
         ValueError: If peak_amplitude ≤ 0 or crest_factor ≤ 0.
 
     Example:
-        >>> threshold = compute_energy_threshold(peak_amplitude=98.17, crest_factor=5.0)
+        >>> threshold = compute_energy_threshold(
+        ...     peak_amplitude=98.17, crest_factor=5.0
+        ... )
         >>> print(f"Threshold: {threshold:.2f} G")  # 19.63 G
     """
-    # TODO: Implement energy threshold computation
-    raise NotImplementedError("Energy threshold computation not yet implemented")
+    # Validate inputs
+    if peak_amplitude <= 0:
+        raise ValueError("Peak amplitude must be positive")
+    if crest_factor <= 0:
+        raise ValueError("Crest factor must be positive")
+
+    return peak_amplitude / crest_factor

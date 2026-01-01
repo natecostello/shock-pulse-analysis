@@ -123,16 +123,22 @@ class TestComputeEnergyThreshold(unittest.TestCase):
 
     def test_threshold_calculation(self):
         """Test threshold equals peak/cf."""
-        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_energy_threshold,
+        )
 
-        # From MIL-STD example: A_pk = 98.17 G, CF = 5 -> threshold ≈ 19.63 G
-        threshold = compute_energy_threshold(peak_amplitude=98.17, crest_factor=5.0)
+        # From MIL-STD example: A_pk = 98.17 G, CF = 5 -> ~19.63 G
+        threshold = compute_energy_threshold(
+            peak_amplitude=98.17, crest_factor=5.0
+        )
 
         self.assertAlmostEqual(threshold, 19.634, places=2)
 
     def test_default_crest_factor_3(self):
         """Test default CF = 3 (historical one-third peak criterion)."""
-        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_energy_threshold,
+        )
 
         threshold = compute_energy_threshold(peak_amplitude=100.0)
 
@@ -141,7 +147,9 @@ class TestComputeEnergyThreshold(unittest.TestCase):
 
     def test_invalid_peak_raises(self):
         """Test non-positive peak raises ValueError."""
-        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_energy_threshold,
+        )
 
         with self.assertRaises(ValueError):
             compute_energy_threshold(peak_amplitude=0.0)
@@ -151,7 +159,9 @@ class TestComputeEnergyThreshold(unittest.TestCase):
 
     def test_invalid_cf_raises(self):
         """Test non-positive CF raises ValueError."""
-        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_energy_threshold,
+        )
 
         with self.assertRaises(ValueError):
             compute_energy_threshold(peak_amplitude=100.0, crest_factor=0.0)
