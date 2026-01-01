@@ -76,15 +76,39 @@ class TestComputeInstantaneousRMS(unittest.TestCase):
 class TestFindPeakIRMS(unittest.TestCase):
     """Tests for find_peak_irms function."""
 
-    def test_not_implemented(self):
-        """Test find_peak_irms raises NotImplementedError."""
+    def test_find_peak_known_location(self):
+        """Test peak finding with known peak location."""
         from shock_pulse_analysis.core.instantaneous_rms import find_peak_irms
 
-        irms = np.abs(np.random.randn(1000))
-        with self.assertRaises(NotImplementedError):
-            find_peak_irms(irms)
+        # Create IRMS signal with known peak at index 500
+        irms = np.ones(1000) * 0.1
+        irms[500] = 100.0
 
-    # TODO: Add tests when implemented
+        peak_value, peak_idx, peak_time = find_peak_irms(irms)
+
+        self.assertAlmostEqual(peak_value, 100.0)
+        self.assertEqual(peak_idx, 500)
+        self.assertIsNone(peak_time)  # No sample rate provided
+
+    def test_find_peak_with_sample_rate(self):
+        """Test peak finding returns time when sample_rate provided."""
+        from shock_pulse_analysis.core.instantaneous_rms import find_peak_irms
+
+        irms = np.ones(1000) * 0.1
+        irms[500] = 100.0
+        sample_rate = 10000.0  # 10 kHz
+
+        peak_value, peak_idx, peak_time = find_peak_irms(irms, sample_rate)
+
+        self.assertEqual(peak_idx, 500)
+        self.assertAlmostEqual(peak_time, 500 / sample_rate)  # 0.05 seconds
+
+    def test_find_peak_empty_raises(self):
+        """Test empty signal raises ValueError."""
+        from shock_pulse_analysis.core.instantaneous_rms import find_peak_irms
+
+        with self.assertRaises(ValueError):
+            find_peak_irms(np.array([]))
 
 
 class TestComputeIRMSdB(unittest.TestCase):
