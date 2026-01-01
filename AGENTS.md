@@ -380,6 +380,68 @@ Follow these Git practices:
 
 **Types**: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
 
+#### 9.1 Atomic Commits
+
+Make frequent, small commits that each represent a single logical change:
+
+- **One commit per logical change** - don't bundle unrelated changes
+- **Tests should pass after each commit** - never commit broken code
+- **Commit after each TDD cycle** - Red → Green → Refactor can be 1-3 commits
+- **Commit message should fully describe the change** - no need to read the diff
+
+**Good atomic commit examples**:
+```
+test: Add failing test for noise_floor detection with empty signal
+feat: Implement noise_floor detection for empty signal case
+refactor: Extract threshold calculation to helper function
+```
+
+**Bad commit examples**:
+```
+WIP
+Fixed stuff
+Updates to multiple files
+```
+
+#### 9.2 Branch-Based Development Workflow
+
+Use feature branches for each development phase:
+
+**Branch Naming Convention**:
+```
+feature/phase-N-description   # New features (e.g., feature/phase-2-noise-floor)
+fix/issue-description         # Bug fixes
+docs/description              # Documentation only
+refactor/description          # Code refactoring
+```
+
+**Workflow**:
+```bash
+# Start new phase
+git checkout main
+git checkout -b feature/phase-2-noise-floor
+
+# ... develop with frequent atomic commits ...
+
+# When phase is complete (tests pass, linting clean)
+git checkout main
+git merge feature/phase-2-noise-floor
+git branch -d feature/phase-2-noise-floor
+```
+
+**Branch Merge Criteria**:
+- [ ] All tests pass
+- [ ] Code formatting clean (`black --check`)
+- [ ] Linting clean (`flake8`)
+- [ ] Phase objectives met
+- [ ] Documentation updated if needed
+
+**Benefits**:
+- `main` branch always in working state
+- Easy to abandon/reset incomplete work
+- Clear checkpoint when phase is complete
+- Supports future collaboration
+
 ## Additional Recommended Practices
 
 ### Configuration Files
