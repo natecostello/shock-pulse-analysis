@@ -64,8 +64,58 @@ def load_csv(
         ...     "data.csv", time_column="Time", signal_column="Accel"
         ... )
     """
-    # TODO: Implement CSV loading
-    raise NotImplementedError("CSV loading not yet implemented")
+    import pandas as pd
+
+    filepath = Path(filepath)
+    if not filepath.exists():
+        raise FileNotFoundError(f"File not found: {filepath}")
+
+    # Load based on whether column names are provided
+    if time_column or signal_column:
+        # Use pandas for named columns
+        df = pd.read_csv(filepath, delimiter=delimiter)
+
+        if signal_column:
+            if signal_column not in df.columns:
+                raise ValueError(f"Signal column '{signal_column}' not found")
+            signal = df[signal_column].values.astype(np.float64)
+        else:
+            # Use first numeric column
+            numeric_cols = df.select_dtypes(include=[np.number]).columns
+            if len(numeric_cols) == 0:
+                raise ValueError("No numeric columns found")
+            signal = df[numeric_cols[0]].values.astype(np.float64)
+
+        time_array: Optional[npt.NDArray[np.floating[Any]]] = None
+        if time_column:
+            if time_column not in df.columns:
+                raise ValueError(f"Time column '{time_column}' not found")
+            time_array = df[time_column].values.astype(np.float64)
+            # Compute sample rate from time array
+            if len(time_array) > 1:
+                dt = np.median(np.diff(time_array))
+                sample_rate = 1.0 / dt
+
+        if sample_rate is None:
+            raise ValueError("Either sample_rate or time_column must be provided")
+
+        return signal, sample_rate, time_array
+    else:
+        # Simple numeric loading with numpy
+        data = np.loadtxt(
+            filepath, delimiter=delimiter, skiprows=skip_rows, ndmin=2
+        )
+
+        # Handle single column data
+        if data.ndim == 1:
+            signal = data.astype(np.float64)
+        else:
+            signal = data[:, 0].astype(np.float64)
+
+        if sample_rate is None:
+            raise ValueError("sample_rate required when not using column names")
+
+        return signal, sample_rate, None
 
 
 def load_ascii(
