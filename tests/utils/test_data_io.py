@@ -2,6 +2,9 @@
 Tests for data I/O utility module.
 """
 
+import json
+import os
+import tempfile
 import unittest
 
 import numpy as np
@@ -10,14 +13,89 @@ import numpy as np
 class TestLoadCSV(unittest.TestCase):
     """Tests for load_csv function."""
 
-    def test_not_implemented(self):
-        """Test load_csv raises NotImplementedError."""
+    def setUp(self):
+        """Create temporary directory for test files."""
+        self.temp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_load_csv_with_sample_rate(self):
+        """Test loading CSV with sample rate specified."""
         from shock_pulse_analysis.utils.data_io import load_csv
 
-        with self.assertRaises(NotImplementedError):
-            load_csv("test.csv", sample_rate=102400)
+        # Create test CSV file
+        filepath = os.path.join(self.temp_dir, "test_signal.csv")
+        signal_data = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+        np.savetxt(filepath, signal_data, delimiter=",")
 
-    # TODO: Add tests when implemented
+        signal, fs, time = load_csv(filepath, sample_rate=1000.0)
+
+        np.testing.assert_array_almost_equal(signal, signal_data)
+        self.assertEqual(fs, 1000.0)
+        self.assertIsNone(time)
+
+    def test_load_csv_with_time_column(self):
+        """Test loading CSV with time and signal columns."""
+        from shock_pulse_analysis.utils.data_io import load_csv
+
+        # Create test CSV with header
+        filepath = os.path.join(self.temp_dir, "test_with_header.csv")
+        with open(filepath, "w") as f:
+            f.write("Time,Acceleration\n")
+            f.write("0.0,1.0\n")
+            f.write("0.001,2.0\n")
+            f.write("0.002,3.0\n")
+            f.write("0.003,4.0\n")
+
+        signal, fs, time = load_csv(
+            filepath, time_column="Time", signal_column="Acceleration"
+        )
+
+        np.testing.assert_array_almost_equal(signal, [1.0, 2.0, 3.0, 4.0])
+        self.assertAlmostEqual(fs, 1000.0, places=1)  # Computed from time
+        np.testing.assert_array_almost_equal(time, [0.0, 0.001, 0.002, 0.003])
+
+    def test_load_csv_file_not_found(self):
+        """Test that FileNotFoundError raised for missing file."""
+        from shock_pulse_analysis.utils.data_io import load_csv
+
+        with self.assertRaises(FileNotFoundError):
+            load_csv("/nonexistent/path/file.csv", sample_rate=1000.0)
+
+    def test_load_csv_with_skip_rows(self):
+        """Test loading CSV with header rows to skip."""
+        from shock_pulse_analysis.utils.data_io import load_csv
+
+        filepath = os.path.join(self.temp_dir, "test_skip.csv")
+        with open(filepath, "w") as f:
+            f.write("# Comment line 1\n")
+            f.write("# Comment line 2\n")
+            f.write("1.0\n")
+            f.write("2.0\n")
+            f.write("3.0\n")
+
+        signal, fs, time = load_csv(filepath, sample_rate=1000.0, skip_rows=2)
+
+        np.testing.assert_array_almost_equal(signal, [1.0, 2.0, 3.0])
+
+    def test_load_csv_custom_delimiter(self):
+        """Test loading CSV with custom delimiter."""
+        from shock_pulse_analysis.utils.data_io import load_csv
+
+        filepath = os.path.join(self.temp_dir, "test_tab.csv")
+        with open(filepath, "w") as f:
+            f.write("1.0\t10.0\n")
+            f.write("2.0\t20.0\n")
+            f.write("3.0\t30.0\n")
+
+        signal, fs, time = load_csv(filepath, sample_rate=1000.0, delimiter="\t")
+
+        # Should load first column by default
+        np.testing.assert_array_almost_equal(signal, [1.0, 2.0, 3.0])
 
 
 class TestLoadASCII(unittest.TestCase):
