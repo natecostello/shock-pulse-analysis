@@ -319,8 +319,39 @@ def identify_t_post(
         >>> t_post = identify_t_post(signal, fs, t_e_idx, noise_level)
         >>> print(f"Post-shock duration: {t_post:.3f} s")
     """
-    # TODO: Implement T_post identification
-    raise NotImplementedError("T_post identification not yet implemented")
+    # Get post-shock region
+    post_shock_region = signal[t_e_idx:]
+
+    if post_shock_region.size == 0:
+        return 0.0
+
+    # Compute instantaneous RMS (|a(t)|)
+    irms = np.abs(post_shock_region)
+
+    # Define "approaching noise floor" threshold
+    approach_threshold = noise_floor_level * tolerance_multiplier
+
+    # Find where signal first settles to within threshold
+    # We look for the last point where signal is above threshold
+    above_threshold = irms > approach_threshold
+    above_indices = np.where(above_threshold)[0]
+
+    if len(above_indices) == 0:
+        # Signal is already at noise floor - T_post is full region
+        # (or could be 0 depending on interpretation)
+        # Per MIL-STD, we consider this as signal already at noise floor
+        return len(post_shock_region) / sample_rate
+
+    # T_post is from start of post-shock region to where it approaches noise
+    # The last index above threshold + 1 is where it settles
+    last_above_idx = above_indices[-1]
+
+    # T_post duration: from t_e_idx to the last above-threshold point
+    # We add 1 because we want to include the transition point
+    t_post_samples = last_above_idx + 1
+    t_post_duration = t_post_samples / sample_rate
+
+    return t_post_duration
 
 
 def compute_all_intervals(

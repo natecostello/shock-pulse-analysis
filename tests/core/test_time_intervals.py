@@ -503,27 +503,34 @@ class TestIdentifyTPost(unittest.TestCase):
     def test_tolerance_multiplier_affects_approach(self):
         """Test that tolerance_multiplier affects when signal 'approaches' floor.
 
-        Higher multiplier = earlier "approach" = shorter T_post.
+        Higher multiplier = higher threshold = earlier "approach" = shorter T_post.
         """
         from shock_pulse_analysis.core.time_intervals import identify_t_post
 
         sample_rate = 10000
         noise_std = 0.01
 
-        # Create decaying signal
-        t = np.linspace(0, 0.3, 3000)
-        signal = 5 * np.exp(-t * 15)  # Slow decay
+        # Create decaying signal that reaches different levels at different times
+        # This signal decays from 5 to near zero over 0.5s
+        t = np.linspace(0, 0.5, 5000)
+        # Decay so that signal crosses various thresholds at different times
+        signal = 0.5 * np.exp(-t * 8)  # Decays from 0.5 to ~0.01 over 0.5s
 
-        # Lower tolerance (stricter) - must get closer to noise floor
+        # At t=0.2s (~sample 2000): signal ≈ 0.5 * exp(-1.6) ≈ 0.10
+        # At t=0.4s (~sample 4000): signal ≈ 0.5 * exp(-3.2) ≈ 0.02
+
+        # Lower tolerance (stricter): threshold = 0.01 * 1.5 = 0.015
+        # Signal must decay to 0.015, which happens late
         t_post_low = identify_t_post(
             signal, sample_rate, t_e_idx=0,
-            noise_floor_level=noise_std, tolerance_multiplier=1.2
+            noise_floor_level=noise_std, tolerance_multiplier=1.5
         )
 
-        # Higher tolerance (more lenient) - "approach" happens sooner
+        # Higher tolerance (more lenient): threshold = 0.01 * 10 = 0.1
+        # Signal reaches 0.1 earlier (around t=0.2s)
         t_post_high = identify_t_post(
             signal, sample_rate, t_e_idx=0,
-            noise_floor_level=noise_std, tolerance_multiplier=3.0
+            noise_floor_level=noise_std, tolerance_multiplier=10.0
         )
 
         # Higher tolerance should give shorter T_post
