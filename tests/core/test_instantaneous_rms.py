@@ -90,15 +90,48 @@ class TestFindPeakIRMS(unittest.TestCase):
 class TestComputeIRMSdB(unittest.TestCase):
     """Tests for compute_irms_db function."""
 
-    def test_not_implemented(self):
-        """Test compute_irms_db raises NotImplementedError."""
+    def test_irms_db_known_values(self):
+        """Test dB conversion with known values."""
+        from shock_pulse_analysis.core.instantaneous_rms import compute_irms_db
+
+        # With ref=1: 10 -> 20 dB, 100 -> 40 dB, 1 -> 0 dB
+        irms = np.array([1.0, 10.0, 100.0])
+        irms_db = compute_irms_db(irms, reference=1.0)
+
+        expected = np.array([0.0, 20.0, 40.0])
+        np.testing.assert_array_almost_equal(irms_db, expected)
+
+    def test_irms_db_custom_reference(self):
+        """Test dB conversion with custom reference."""
+        from shock_pulse_analysis.core.instantaneous_rms import compute_irms_db
+
+        # With ref=10: 10 -> 0 dB, 100 -> 20 dB
+        irms = np.array([10.0, 100.0])
+        irms_db = compute_irms_db(irms, reference=10.0)
+
+        expected = np.array([0.0, 20.0])
+        np.testing.assert_array_almost_equal(irms_db, expected)
+
+    def test_irms_db_handles_small_values(self):
+        """Test that small/zero values are handled without -inf."""
+        from shock_pulse_analysis.core.instantaneous_rms import compute_irms_db
+
+        # Include zero and very small values
+        irms = np.array([0.0, 1e-10, 1.0, 10.0])
+        irms_db = compute_irms_db(irms, reference=1.0)
+
+        # Should not contain -inf or NaN
+        self.assertFalse(np.any(np.isinf(irms_db)))
+        self.assertFalse(np.any(np.isnan(irms_db)))
+
+    def test_irms_db_preserves_length(self):
+        """Test output length matches input."""
         from shock_pulse_analysis.core.instantaneous_rms import compute_irms_db
 
         irms = np.abs(np.random.randn(1000))
-        with self.assertRaises(NotImplementedError):
-            compute_irms_db(irms)
+        irms_db = compute_irms_db(irms)
 
-    # TODO: Add tests when implemented
+        self.assertEqual(len(irms_db), len(irms))
 
 
 class TestIdentifyShockRegionFromIRMS(unittest.TestCase):
