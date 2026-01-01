@@ -62,9 +62,42 @@ class TestComputeCrestFactor(unittest.TestCase):
         with self.assertRaises(ValueError):
             compute_crest_factor(np.zeros(100))
 
+    def test_window_too_large_raises(self):
+        """Test window larger than signal raises ValueError."""
+        from shock_pulse_analysis.core.crest_factor import compute_crest_factor
+
+        signal = np.random.randn(100)
+        with self.assertRaises(ValueError):
+            compute_crest_factor(signal, window_size=200)
+
+    def test_windowed_zero_rms_window(self):
+        """Test windowed CF handles zero-RMS windows."""
+        from shock_pulse_analysis.core.crest_factor import compute_crest_factor
+
+        # Signal with one all-zero window
+        signal = np.random.randn(1000)
+        signal[500:600] = 0.0  # Make one window all zeros
+
+        # Should not raise, but return 0 for that window
+        cf_array = compute_crest_factor(signal, window_size=100)
+        self.assertEqual(len(cf_array), 10)
+
 
 class TestComputeMaximumCrestFactor(unittest.TestCase):
     """Tests for compute_maximum_crest_factor function."""
+
+    def test_signal_too_short_raises(self):
+        """Test signal too short for intervals raises ValueError."""
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_maximum_crest_factor,
+        )
+
+        # Signal with 5 samples, asking for 10 intervals
+        signal = np.random.randn(5)
+        with self.assertRaises(ValueError):
+            compute_maximum_crest_factor(
+                signal, sample_rate=1000, t_e_duration=0.005, num_intervals=10
+            )
 
     def test_max_cf_returns_tuple(self):
         """Test function returns (max_cf, cf_array) tuple."""
