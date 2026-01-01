@@ -470,20 +470,128 @@ class TestIdentifyTEInterval(unittest.TestCase):
 class TestIdentifyTPost(unittest.TestCase):
     """Tests for identify_t_post function."""
 
-    def test_not_implemented(self):
-        """Test identify_t_post raises NotImplementedError."""
+    def test_post_shock_approaches_noise_floor(self):
+        """Test T_post identification when signal decays to noise floor.
+
+        Per MIL-STD: T_post is from shock termination until signal approaches
+        noise floor level.
+        """
         from shock_pulse_analysis.core.time_intervals import identify_t_post
 
-        signal = np.random.randn(10000)
-        with self.assertRaises(NotImplementedError):
-            identify_t_post(
-                signal,
-                sample_rate=102400,
-                t_e_idx=5000,
-                noise_floor_level=0.01,
-            )
+        sample_rate = 10000  # 10 kHz
+        noise_std = 0.01
 
-    # TODO: Add tests when implemented
+        # Create post-shock region: decaying then noise
+        # Decay from shock level to noise floor over 500 samples (0.05s)
+        t = np.linspace(0, 0.1, 1000)
+        decay = 10 * np.exp(-t * 30)  # Decaying from 10
+        noise = np.random.randn(2000) * noise_std
+
+        signal = np.concatenate([decay, noise])
+
+        t_post = identify_t_post(
+            signal, sample_rate, t_e_idx=0,
+            noise_floor_level=noise_std
+        )
+
+        # T_post should be the total duration (signal doesn't reach noise
+        # during decay, but rest is noise)
+        self.assertGreater(t_post, 0)
+        # Should be between 0.05s (decay settles) and 0.3s (full signal)
+        self.assertLess(t_post, 0.35)
+
+    def test_tolerance_multiplier_affects_approach(self):
+        """Test that tolerance_multiplier affects when signal 'approaches' floor.
+
+        Higher multiplier = earlier "approach" = shorter T_post.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_post
+
+        sample_rate = 10000
+        noise_std = 0.01
+
+        # Create decaying signal
+        t = np.linspace(0, 0.3, 3000)
+        signal = 5 * np.exp(-t * 15)  # Slow decay
+
+        # Lower tolerance (stricter) - must get closer to noise floor
+        t_post_low = identify_t_post(
+            signal, sample_rate, t_e_idx=0,
+            noise_floor_level=noise_std, tolerance_multiplier=1.2
+        )
+
+        # Higher tolerance (more lenient) - "approach" happens sooner
+        t_post_high = identify_t_post(
+            signal, sample_rate, t_e_idx=0,
+            noise_floor_level=noise_std, tolerance_multiplier=3.0
+        )
+
+        # Higher tolerance should give shorter T_post
+        self.assertLess(t_post_high, t_post_low)
+
+    def test_signal_never_reaches_noise_floor(self):
+        """Test handling when signal never decays to noise floor.
+
+        Per MIL-STD: Shocks seldom decay to pre-shock noise floor levels.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_post
+
+        sample_rate = 10000
+        noise_std = 0.001
+
+        # Signal that stays elevated
+        signal = np.ones(2000) * 0.5  # Much higher than noise floor
+
+        t_post = identify_t_post(
+            signal, sample_rate, t_e_idx=0,
+            noise_floor_level=noise_std
+        )
+
+        # Should return full signal duration
+        expected_duration = len(signal) / sample_rate
+        self.assertAlmostEqual(t_post, expected_duration, delta=0.001)
+
+    def test_t_e_idx_starting_point(self):
+        """Test that T_post is measured from t_e_idx."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_post
+
+        sample_rate = 10000
+        noise_std = 0.01
+
+        # Pre-shock and shock regions (should be ignored)
+        pre_and_shock = np.ones(2000) * 50
+
+        # Post-shock: noise floor immediately
+        post_shock = np.random.randn(1000) * noise_std
+
+        signal = np.concatenate([pre_and_shock, post_shock])
+
+        t_post = identify_t_post(
+            signal, sample_rate, t_e_idx=2000,
+            noise_floor_level=noise_std
+        )
+
+        # T_post should be from index 2000 to end
+        # Since it's already at noise floor, T_post should be minimal or
+        # the full post-shock duration
+        self.assertGreater(t_post, 0)
+        self.assertLessEqual(t_post, 0.15)  # ~1000 samples / 10000 Hz
+
+    def test_empty_post_shock_region(self):
+        """Test when t_e_idx is at end of signal (no post-shock)."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_post
+
+        sample_rate = 10000
+        signal = np.ones(1000) * 50
+
+        # t_e_idx at end of signal
+        t_post = identify_t_post(
+            signal, sample_rate, t_e_idx=len(signal),
+            noise_floor_level=0.01
+        )
+
+        # T_post should be 0 (no post-shock region)
+        self.assertEqual(t_post, 0.0)
 
 
 class TestComputeAllIntervals(unittest.TestCase):
