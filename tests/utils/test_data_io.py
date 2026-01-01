@@ -228,14 +228,87 @@ class TestLoadMAT(unittest.TestCase):
 class TestExportResultsJSON(unittest.TestCase):
     """Tests for export_results_json function."""
 
-    def test_not_implemented(self):
-        """Test export_results_json raises NotImplementedError."""
+    def setUp(self):
+        """Create temporary directory for test files."""
+        self.temp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_export_dict_results(self):
+        """Test exporting dictionary results to JSON."""
         from shock_pulse_analysis.utils.data_io import export_results_json
 
-        with self.assertRaises(NotImplementedError):
-            export_results_json({}, "test.json")
+        filepath = os.path.join(self.temp_dir, "results.json")
+        results = {
+            "T_pre": 0.1,
+            "T_e": 0.05,
+            "T_E": 0.02,
+            "T_post": 0.3,
+            "noise_floor": 0.5,
+        }
 
-    # TODO: Add tests when implemented
+        export_results_json(results, filepath)
+
+        # Read and verify
+        with open(filepath, "r") as f:
+            loaded = json.load(f)
+
+        self.assertEqual(loaded["T_pre"], 0.1)
+        self.assertEqual(loaded["T_e"], 0.05)
+        self.assertEqual(loaded["noise_floor"], 0.5)
+
+    def test_export_with_metadata(self):
+        """Test that metadata is included when requested."""
+        from shock_pulse_analysis.utils.data_io import export_results_json
+
+        filepath = os.path.join(self.temp_dir, "results_meta.json")
+        results = {"T_pre": 0.1}
+
+        export_results_json(results, filepath, include_metadata=True)
+
+        with open(filepath, "r") as f:
+            loaded = json.load(f)
+
+        # Should have metadata fields
+        self.assertIn("metadata", loaded)
+        self.assertIn("timestamp", loaded["metadata"])
+
+    def test_export_with_numpy_arrays(self):
+        """Test that numpy arrays are converted to lists."""
+        from shock_pulse_analysis.utils.data_io import export_results_json
+
+        filepath = os.path.join(self.temp_dir, "results_arrays.json")
+        results = {
+            "signal_peak": np.array([100.0]),
+            "time_array": np.array([0.1, 0.2, 0.3]),
+        }
+
+        export_results_json(results, filepath, include_metadata=False)
+
+        with open(filepath, "r") as f:
+            loaded = json.load(f)
+
+        self.assertEqual(loaded["signal_peak"], [100.0])
+        self.assertEqual(loaded["time_array"], [0.1, 0.2, 0.3])
+
+    def test_export_custom_indent(self):
+        """Test custom indentation level."""
+        from shock_pulse_analysis.utils.data_io import export_results_json
+
+        filepath = os.path.join(self.temp_dir, "results_indent.json")
+        results = {"value": 1}
+
+        export_results_json(results, filepath, indent=4, include_metadata=False)
+
+        with open(filepath, "r") as f:
+            content = f.read()
+
+        # With indent=4, there should be 4-space indentation
+        self.assertIn("    ", content)
 
 
 class TestExportResultsCSV(unittest.TestCase):
