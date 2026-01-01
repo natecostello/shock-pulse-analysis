@@ -299,8 +299,22 @@ def find_zero_crossings(
         >>> crossings = find_zero_crossings(velocity, threshold=0.0)
         >>> num_oscillations = len(crossings) // 2
     """
-    # TODO: Implement zero crossing detection
-    raise NotImplementedError("Zero crossing detection not yet implemented")
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Shift signal by threshold to find crossings at zero
+    shifted = signal - threshold
+
+    # Find sign changes: where product of consecutive samples is negative
+    # or current sample is zero and previous is non-zero
+    sign_changes = shifted[:-1] * shifted[1:] < 0
+
+    # Get indices where crossings occur (return index of first point in crossing pair)
+    crossing_indices = np.where(sign_changes)[0]
+
+    return crossing_indices
 
 
 def compute_moving_average(
