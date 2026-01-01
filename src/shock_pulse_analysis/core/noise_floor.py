@@ -60,9 +60,7 @@ def detect_noise_floor(
 
     valid_methods = ("rms", "std", "percentile")
     if method not in valid_methods:
-        raise ValueError(
-            f"Invalid method '{method}'. Must be one of {valid_methods}"
-        )
+        raise ValueError(f"Invalid method '{method}'. Must be one of {valid_methods}")
 
     # Compute statistics
     signal_mean = float(np.mean(signal))
@@ -180,9 +178,7 @@ def validate_noise_floor(
 
     # Compute noise floors for both regions
     # detect_noise_floor returns (level, details) tuple
-    pre_noise_floor, _ = detect_noise_floor(
-        pre_shock_signal, sample_rate, method="rms"
-    )
+    pre_noise_floor, _ = detect_noise_floor(pre_shock_signal, sample_rate, method="rms")
     post_noise_floor, _ = detect_noise_floor(
         post_shock_signal, sample_rate, method="rms"
     )

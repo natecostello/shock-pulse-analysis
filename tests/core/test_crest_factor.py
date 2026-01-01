@@ -161,9 +161,7 @@ class TestComputeEnergyThreshold(unittest.TestCase):
         )
 
         # From MIL-STD example: A_pk = 98.17 G, CF = 5 -> ~19.63 G
-        threshold = compute_energy_threshold(
-            peak_amplitude=98.17, crest_factor=5.0
-        )
+        threshold = compute_energy_threshold(peak_amplitude=98.17, crest_factor=5.0)
 
         self.assertAlmostEqual(threshold, 19.634, places=2)
 

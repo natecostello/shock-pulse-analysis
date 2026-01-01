@@ -115,7 +115,7 @@ def identify_t_pre(
     # The zero crossing is the last sign change before the large excursion
 
     # Search region: from start to first_above_idx
-    pre_shock_region = signal[:first_above_idx + 1]
+    pre_shock_region = signal[: first_above_idx + 1]
 
     # Find sign changes (zero crossings) in the pre-shock region
     # A sign change occurs where sign[i] != sign[i+1]
@@ -126,7 +126,7 @@ def identify_t_pre(
 
     if len(sign_changes) > 0:
         # Get the last zero crossing before the first above-threshold sample
-        # sign_changes gives indices where the change happens (between i and i+1)
+        # sign_changes gives indices where the change happens (i and i+1)
         # We want the index after the crossing (the zero crossing point)
         last_crossing = sign_changes[-1] + 1
         t_pre_end_idx = last_crossing

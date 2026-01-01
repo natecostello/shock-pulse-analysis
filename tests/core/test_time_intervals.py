@@ -54,12 +54,14 @@ class TestIdentifyTPre(unittest.TestCase):
         noise = np.random.randn(t_pre_samples) * noise_std
 
         # Shock: starts with zero crossing then large amplitude
-        shock = np.concatenate([
-            np.array([0.0]),  # zero crossing
-            np.linspace(0, 50, 500),  # ramp up
-            np.linspace(50, -30, 300),  # shock oscillation
-            np.linspace(-30, 0, 200),
-        ])
+        shock = np.concatenate(
+            [
+                np.array([0.0]),  # zero crossing
+                np.linspace(0, 50, 500),  # ramp up
+                np.linspace(50, -30, 300),  # shock oscillation
+                np.linspace(-30, 0, 200),
+            ]
+        )
 
         signal = np.concatenate([noise, shock])
 
@@ -127,10 +129,11 @@ class TestIdentifyTPre(unittest.TestCase):
         from shock_pulse_analysis.core.time_intervals import identify_t_pre
 
         sample_rate = 10000
-        noise_std = 0.01
+        noise_std = 1.0  # Large noise floor
 
-        # All noise, no shock
-        signal = np.random.randn(10000) * noise_std
+        # Signal well below threshold (threshold = 4 * noise_std = 4.0)
+        # Use deterministic small values
+        signal = np.ones(1000) * 0.5  # 0.5 < 4.0, so never above threshold
 
         with self.assertRaises(ValueError) as ctx:
             identify_t_pre(signal, sample_rate, noise_std)
@@ -142,10 +145,12 @@ class TestIdentifyTPre(unittest.TestCase):
         from shock_pulse_analysis.core.time_intervals import identify_t_pre
 
         with self.assertRaises(ValueError):
-            identify_t_pre(np.array([]), sample_rate=10000, noise_floor_level=0.01)
+            identify_t_pre(
+                np.array([]), sample_rate=10000, noise_floor_level=0.01
+            )
 
     def test_immediate_shock_at_start(self):
-        """Test handling when shock starts immediately (no pre-shock region)."""
+        """Test when shock starts immediately (no pre-shock region)."""
         from shock_pulse_analysis.core.time_intervals import identify_t_pre
 
         sample_rate = 10000
@@ -216,14 +221,20 @@ class TestIdentifyTE(unittest.TestCase):
 
         # -20 dB termination (factor of 0.1)
         t_e_20db, idx_20db = identify_t_e(
-            signal, sample_rate, t_pre_idx=0,
-            noise_floor_level=noise_std, decay_db=-20.0
+            signal,
+            sample_rate,
+            t_pre_idx=0,
+            noise_floor_level=noise_std,
+            decay_db=-20.0,
         )
 
         # -40 dB termination (factor of 0.01)
         t_e_40db, idx_40db = identify_t_e(
-            signal, sample_rate, t_pre_idx=0,
-            noise_floor_level=noise_std, decay_db=-40.0
+            signal,
+            sample_rate,
+            t_pre_idx=0,
+            noise_floor_level=noise_std,
+            decay_db=-40.0,
         )
 
         # -40dB should give longer duration than -20dB
@@ -249,8 +260,11 @@ class TestIdentifyTE(unittest.TestCase):
         signal = np.concatenate([shock, post])
 
         t_e, end_idx = identify_t_e(
-            signal, sample_rate, t_pre_idx=0,
-            noise_floor_level=noise_std, decay_db=-20.0
+            signal,
+            sample_rate,
+            t_pre_idx=0,
+            noise_floor_level=noise_std,
+            decay_db=-20.0,
         )
 
         # -20dB means 10% of peak amplitude
@@ -280,8 +294,7 @@ class TestIdentifyTE(unittest.TestCase):
         signal = np.concatenate([pre_shock, shock, post])
 
         t_e, end_idx = identify_t_e(
-            signal, sample_rate, t_pre_idx=1000,
-            noise_floor_level=noise_std
+            signal, sample_rate, t_pre_idx=1000, noise_floor_level=noise_std
         )
 
         # T_e should be duration from index 1000 to termination
@@ -305,8 +318,7 @@ class TestIdentifyTE(unittest.TestCase):
         shock = np.sin(np.linspace(0, 20 * np.pi, 2000)) * 50
 
         t_e, end_idx = identify_t_e(
-            shock, sample_rate, t_pre_idx=0,
-            noise_floor_level=noise_std
+            shock, sample_rate, t_pre_idx=0, noise_floor_level=noise_std
         )
 
         # Should return the full signal length or handle gracefully
@@ -342,7 +354,7 @@ class TestIdentifyTEInterval(unittest.TestCase):
         # Threshold should be max(60) / 3 = 20
         self.assertAlmostEqual(threshold, 20.0, places=2)
 
-        # T_E should cover the high amplitude region (100 samples / 10kHz = 0.01s)
+        # T_E should cover high amplitude region (100 samples / 10kHz = 0.01s)
         self.assertAlmostEqual(t_E, 0.01, delta=0.002)
 
         # Start and end indices should bracket the high region
@@ -364,14 +376,14 @@ class TestIdentifyTEInterval(unittest.TestCase):
 
         # With CF=3: threshold = 100/3 ≈ 33
         t_E_cf3, _, _, thresh_cf3 = identify_t_E(
-            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
-            crest_factor=3.0
+            signal, sample_rate, t_pre_idx=0,
+            t_e_idx=len(signal), crest_factor=3.0
         )
 
-        # With CF=5: threshold = 100/5 = 20 (lower threshold → longer T_E)
+        # With CF=5: threshold = 100/5 = 20 (lower threshold → T_E)
         t_E_cf5, _, _, thresh_cf5 = identify_t_E(
-            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
-            crest_factor=5.0
+            signal, sample_rate, t_pre_idx=0,
+            t_e_idx=len(signal), crest_factor=5.0
         )
 
         # CF=5 should have lower threshold
@@ -396,8 +408,11 @@ class TestIdentifyTEInterval(unittest.TestCase):
         signal[250:300] = 60  # Second peak
 
         t_E, start_idx, end_idx, _ = identify_t_E(
-            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
-            crest_factor=3.0  # threshold = 60/3 = 20
+            signal,
+            sample_rate,
+            t_pre_idx=0,
+            t_e_idx=len(signal),
+            crest_factor=3.0,  # threshold = 60/3 = 20
         )
 
         # T_E should span from first to last above-threshold sample
@@ -433,15 +448,17 @@ class TestIdentifyTEInterval(unittest.TestCase):
         from shock_pulse_analysis.core.time_intervals import identify_t_E
 
         sample_rate = 10000
-        signal = np.concatenate([
-            np.ones(100) * 10,
-            np.ones(50) * 60,  # Peak = 60
-            np.ones(100) * 10,
-        ])
+        signal = np.concatenate(
+            [
+                np.ones(100) * 10,
+                np.ones(50) * 60,  # Peak = 60
+                np.ones(100) * 10,
+            ]
+        )
 
         _, _, _, threshold = identify_t_E(
-            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
-            crest_factor=4.0
+            signal, sample_rate, t_pre_idx=0,
+            t_e_idx=len(signal), crest_factor=4.0
         )
 
         # Threshold should be A_pk / CF = 60 / 4 = 15
@@ -459,8 +476,8 @@ class TestIdentifyTEInterval(unittest.TestCase):
         # With low amplitude, threshold will be high relative to signal
         # This shouldn't crash - should return minimal/zero T_E
         t_E, start_idx, end_idx, _ = identify_t_E(
-            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
-            crest_factor=3.0
+            signal, sample_rate, t_pre_idx=0,
+            t_e_idx=len(signal), crest_factor=3.0
         )
 
         # T_E should be 0 or minimal since all signal is at same level
@@ -490,8 +507,7 @@ class TestIdentifyTPost(unittest.TestCase):
         signal = np.concatenate([decay, noise])
 
         t_post = identify_t_post(
-            signal, sample_rate, t_e_idx=0,
-            noise_floor_level=noise_std
+            signal, sample_rate, t_e_idx=0, noise_floor_level=noise_std
         )
 
         # T_post should be the total duration (signal doesn't reach noise
@@ -501,16 +517,16 @@ class TestIdentifyTPost(unittest.TestCase):
         self.assertLess(t_post, 0.35)
 
     def test_tolerance_multiplier_affects_approach(self):
-        """Test that tolerance_multiplier affects when signal 'approaches' floor.
+        """Test tolerance_multiplier affects when signal 'approaches' floor.
 
-        Higher multiplier = higher threshold = earlier "approach" = shorter T_post.
+        Higher multiplier = higher threshold = earlier "approach".
         """
         from shock_pulse_analysis.core.time_intervals import identify_t_post
 
         sample_rate = 10000
         noise_std = 0.01
 
-        # Create decaying signal that reaches different levels at different times
+        # Create decaying signal that reaches different levels at times
         # This signal decays from 5 to near zero over 0.5s
         t = np.linspace(0, 0.5, 5000)
         # Decay so that signal crosses various thresholds at different times
@@ -522,15 +538,21 @@ class TestIdentifyTPost(unittest.TestCase):
         # Lower tolerance (stricter): threshold = 0.01 * 1.5 = 0.015
         # Signal must decay to 0.015, which happens late
         t_post_low = identify_t_post(
-            signal, sample_rate, t_e_idx=0,
-            noise_floor_level=noise_std, tolerance_multiplier=1.5
+            signal,
+            sample_rate,
+            t_e_idx=0,
+            noise_floor_level=noise_std,
+            tolerance_multiplier=1.5,
         )
 
         # Higher tolerance (more lenient): threshold = 0.01 * 10 = 0.1
         # Signal reaches 0.1 earlier (around t=0.2s)
         t_post_high = identify_t_post(
-            signal, sample_rate, t_e_idx=0,
-            noise_floor_level=noise_std, tolerance_multiplier=10.0
+            signal,
+            sample_rate,
+            t_e_idx=0,
+            noise_floor_level=noise_std,
+            tolerance_multiplier=10.0,
         )
 
         # Higher tolerance should give shorter T_post
@@ -550,8 +572,7 @@ class TestIdentifyTPost(unittest.TestCase):
         signal = np.ones(2000) * 0.5  # Much higher than noise floor
 
         t_post = identify_t_post(
-            signal, sample_rate, t_e_idx=0,
-            noise_floor_level=noise_std
+            signal, sample_rate, t_e_idx=0, noise_floor_level=noise_std
         )
 
         # Should return full signal duration
@@ -574,8 +595,7 @@ class TestIdentifyTPost(unittest.TestCase):
         signal = np.concatenate([pre_and_shock, post_shock])
 
         t_post = identify_t_post(
-            signal, sample_rate, t_e_idx=2000,
-            noise_floor_level=noise_std
+            signal, sample_rate, t_e_idx=2000, noise_floor_level=noise_std
         )
 
         # T_post should be from index 2000 to end
@@ -593,8 +613,7 @@ class TestIdentifyTPost(unittest.TestCase):
 
         # t_e_idx at end of signal
         t_post = identify_t_post(
-            signal, sample_rate, t_e_idx=len(signal),
-            noise_floor_level=0.01
+            signal, sample_rate, t_e_idx=len(signal), noise_floor_level=0.01
         )
 
         # T_post should be 0 (no post-shock region)
@@ -648,7 +667,9 @@ class TestComputeAllIntervals(unittest.TestCase):
 
     def test_identifies_all_intervals(self):
         """Test that all four time intervals are identified."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         signal, _ = self._create_simple_shock_signal()
         sample_rate = 10000
@@ -663,7 +684,9 @@ class TestComputeAllIntervals(unittest.TestCase):
 
     def test_t_pre_close_to_expected(self):
         """Test T_pre is approximately correct."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         signal, _ = self._create_simple_shock_signal(t_pre=0.1)
         sample_rate = 10000
@@ -675,7 +698,9 @@ class TestComputeAllIntervals(unittest.TestCase):
 
     def test_t_E_within_t_e(self):
         """Test that T_E is contained within T_e."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         signal, _ = self._create_simple_shock_signal()
         sample_rate = 10000
@@ -691,7 +716,9 @@ class TestComputeAllIntervals(unittest.TestCase):
 
     def test_includes_peak_info(self):
         """Test that peak amplitude and index are included."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         signal, _ = self._create_simple_shock_signal()
         sample_rate = 10000
@@ -705,31 +732,35 @@ class TestComputeAllIntervals(unittest.TestCase):
 
     def test_config_override_crest_factor(self):
         """Test config can override crest factor."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         signal, _ = self._create_simple_shock_signal()
         sample_rate = 10000
 
-        # Default CF
-        result_default = compute_all_intervals(signal, sample_rate)
-
         # Custom CF
         config = {"crest_factor": 5.0}
-        result_custom = compute_all_intervals(signal, sample_rate, config=config)
+        result_custom = compute_all_intervals(
+            signal, sample_rate, config=config)
 
-        # Different CF should yield different T_E (usually)
+        # Verify CF override was applied
         self.assertEqual(result_custom.crest_factor, 5.0)
 
     def test_raises_on_empty_signal(self):
         """Test raises ValueError on empty signal."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         with self.assertRaises(ValueError):
             compute_all_intervals(np.array([]), sample_rate=10000)
 
     def test_indices_are_consistent(self):
         """Test that indices form a consistent timeline."""
-        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
 
         signal, _ = self._create_simple_shock_signal()
         sample_rate = 10000
@@ -743,6 +774,190 @@ class TestComputeAllIntervals(unittest.TestCase):
         # T_E should be within shock region
         self.assertGreaterEqual(result.t_E_start_idx, result.t_pre_idx)
         self.assertLessEqual(result.t_E_end_idx, result.t_e_idx)
+
+
+class TestEdgeCases(unittest.TestCase):
+    """Tests for edge cases across all time interval functions."""
+
+    def test_identify_t_pre_no_zero_crossing(self):
+        """Test T_pre when no zero crossing found before shock."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_pre
+
+        sample_rate = 10000
+        noise_std = 0.01
+
+        # Signal that goes directly from noise to shock without crossing zero
+        # Use all positive noise
+        noise = np.abs(np.random.randn(1000)) * noise_std + 0.001
+        shock = np.ones(500) * 50  # All positive shock
+
+        signal = np.concatenate([noise, shock])
+
+        t_pre, idx = identify_t_pre(signal, sample_rate, noise_std)
+
+        # Should still detect the shock onset
+        self.assertGreater(idx, 0)
+
+    def test_identify_t_e_empty_shock_region(self):
+        """Test T_e with empty shock region."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        signal = np.random.randn(1000) * 0.01
+
+        # t_pre_idx at end of signal
+        t_e, end_idx = identify_t_e(
+            signal, sample_rate, t_pre_idx=len(signal), noise_floor_level=0.01
+        )
+
+        # Should return zero duration
+        self.assertEqual(t_e, 0.0)
+        self.assertEqual(end_idx, len(signal))
+
+    def test_identify_t_e_zero_peak(self):
+        """Test T_e when signal peak is zero."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        signal = np.zeros(1000)  # All zeros
+
+        t_e, end_idx = identify_t_e(
+            signal, sample_rate, t_pre_idx=0, noise_floor_level=0.01
+        )
+
+        # Should return zero duration
+        self.assertEqual(t_e, 0.0)
+
+    def test_identify_t_e_signal_below_threshold(self):
+        """Test T_e when signal never exceeds termination threshold."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        noise_std = 0.1  # High noise floor
+
+        # Very small signal
+        signal = np.random.randn(1000) * 0.001
+
+        t_e, end_idx = identify_t_e(
+            signal, sample_rate, t_pre_idx=0, noise_floor_level=noise_std
+        )
+
+        # Should return zero or minimal duration
+        self.assertGreaterEqual(t_e, 0.0)
+
+    def test_identify_t_E_empty_region(self):
+        """Test T_E with empty shock region."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+        signal = np.random.randn(1000) * 0.01
+
+        # t_pre_idx == t_e_idx (empty region)
+        t_E, start_idx, end_idx, threshold = identify_t_E(
+            signal, sample_rate, t_pre_idx=500, t_e_idx=500
+        )
+
+        # Should return zero duration
+        self.assertEqual(t_E, 0.0)
+
+    def test_identify_t_E_zero_peak(self):
+        """Test T_E when signal is all zeros."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+        signal = np.zeros(1000)
+
+        t_E, start_idx, end_idx, threshold = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=1000
+        )
+
+        # Should return zero duration
+        self.assertEqual(t_E, 0.0)
+
+    def test_identify_t_post_already_at_noise_floor(self):
+        """Test T_post when signal starts at noise floor."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_post
+
+        sample_rate = 10000
+        noise_std = 1.0  # Use larger noise floor
+
+        # Signal well below noise floor level (deterministic, not random)
+        signal = np.ones(1000) * noise_std * 0.1  # 10% of noise floor
+
+        t_post = identify_t_post(
+            signal,
+            sample_rate,
+            t_e_idx=0,
+            noise_floor_level=noise_std,
+            tolerance_multiplier=1.5,
+        )
+
+        # Since signal is below threshold (1.5 * noise_std), the function
+        # should see no samples above threshold and return full duration
+        expected = len(signal) / sample_rate
+        self.assertAlmostEqual(t_post, expected, places=3)
+
+    def test_compute_all_intervals_zero_noise_floor_fallback(self):
+        """Test compute_all_intervals with zero initial noise."""
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
+
+        sample_rate = 10000
+
+        # Start with zeros, then shock
+        zeros = np.zeros(100)
+        shock = np.sin(np.linspace(0, 10 * np.pi, 500)) * 50
+        post = np.random.randn(400) * 0.01
+
+        signal = np.concatenate([zeros, shock, post])
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # Should handle gracefully
+        self.assertIsNotNone(result)
+        self.assertGreater(result.peak_amplitude, 0)
+
+    def test_compute_all_intervals_short_shock_region(self):
+        """Test compute_all_intervals with very short shock region."""
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
+
+        sample_rate = 10000
+
+        # Very short signal - should use default CF
+        noise = np.random.randn(100) * 0.01
+        shock = np.array([0.0, 50.0, -30.0, 10.0, 0.0])  # Just 5 samples
+        post = np.random.randn(100) * 0.01
+
+        signal = np.concatenate([noise, shock, post])
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # Should use default CF=3 due to short region
+        self.assertEqual(result.crest_factor, 3.0)
+
+    def test_compute_all_intervals_empty_shock_region_peak(self):
+        """Test compute_all_intervals when shock region is very small."""
+        from shock_pulse_analysis.core.time_intervals import (  # noqa
+            compute_all_intervals,
+        )
+
+        sample_rate = 10000
+
+        # Build signal where shock detection might find very small region
+        noise = np.random.randn(500) * 0.01
+        # Single spike
+        spike = np.array([100.0])
+        post = np.random.randn(500) * 0.01
+
+        signal = np.concatenate([noise, spike, post])
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # Should handle gracefully
+        self.assertGreater(result.peak_amplitude, 0)
 
 
 if __name__ == "__main__":

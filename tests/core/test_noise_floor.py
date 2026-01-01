@@ -198,9 +198,7 @@ class TestValidateNoiseFloor(unittest.TestCase):
         pre_signal = np.random.randn(10000) * 0.1
         post_signal = np.random.randn(10000) * 0.1
 
-        _, details = validate_noise_floor(
-            pre_signal, post_signal, sample_rate=102400
-        )
+        _, details = validate_noise_floor(pre_signal, post_signal, sample_rate=102400)
 
         self.assertIn("warnings", details)
         self.assertIsInstance(details["warnings"], list)
@@ -236,9 +234,7 @@ class TestValidateNoiseFloor(unittest.TestCase):
 
         self.assertFalse(valid)
         self.assertGreater(len(details["warnings"]), 0)
-        self.assertTrue(
-            any("exceeds" in w.lower() for w in details["warnings"])
-        )
+        self.assertTrue(any("exceeds" in w.lower() for w in details["warnings"]))
 
 
 if __name__ == "__main__":
