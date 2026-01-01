@@ -69,6 +69,9 @@ def detect_noise_floor(
     signal_std = float(np.std(signal))
     signal_rms = float(np.sqrt(np.mean(signal**2)))
 
+    # Compute percentiles for statistics
+    percentile_values = np.percentile(signal, [5, 25, 50, 75, 95])
+
     # Compute noise floor based on method
     if method == "rms":
         # RMS of zero-mean signal (equivalent to std for zero-mean)
@@ -78,7 +81,7 @@ def detect_noise_floor(
         noise_floor_level = signal_std
     elif method == "percentile":
         # Use interquartile range scaled to approximate std for Gaussian
-        q75, q25 = np.percentile(signal, [75, 25])
+        q75, q25 = percentile_values[3], percentile_values[1]
         iqr = q75 - q25
         # For Gaussian: IQR ≈ 1.35 * std
         noise_floor_level = float(iqr / 1.35)
@@ -93,6 +96,13 @@ def detect_noise_floor(
         "n_samples": len(signal),
         "duration_s": len(signal) / sample_rate,
         "method": method,
+        "percentiles": {
+            "p5": float(percentile_values[0]),
+            "p25": float(percentile_values[1]),
+            "p50": float(percentile_values[2]),
+            "p75": float(percentile_values[3]),
+            "p95": float(percentile_values[4]),
+        },
     }
 
     return noise_floor_level, stats

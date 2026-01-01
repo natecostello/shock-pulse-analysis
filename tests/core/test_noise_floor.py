@@ -74,6 +74,22 @@ class TestDetectNoiseFloor(unittest.TestCase):
         with self.assertRaises(ValueError):
             detect_noise_floor(signal, sample_rate=102400, method="invalid")
 
+    def test_detect_noise_floor_percentile_method(self):
+        """Test noise floor detection with percentile method."""
+        from shock_pulse_analysis.core.noise_floor import detect_noise_floor
+
+        np.random.seed(42)
+        known_std = 0.1
+        signal = np.random.randn(10000) * known_std
+
+        noise_level, stats = detect_noise_floor(
+            signal, sample_rate=102400, method="percentile"
+        )
+
+        # Percentile method should give reasonable result
+        self.assertGreater(noise_level, 0)
+        self.assertIn("percentiles", stats)
+
 
 class TestComputeSNR(unittest.TestCase):
     """Tests for compute_snr function."""
@@ -188,6 +204,41 @@ class TestValidateNoiseFloor(unittest.TestCase):
 
         self.assertIn("warnings", details)
         self.assertIsInstance(details["warnings"], list)
+
+    def test_validate_noise_floor_lower_post_level(self):
+        """Test validation when post-shock noise is lower than pre-shock."""
+        from shock_pulse_analysis.core.noise_floor import validate_noise_floor
+
+        np.random.seed(42)
+        pre_signal = np.random.randn(10000) * 0.2
+        post_signal = np.random.randn(10000) * 0.1  # Lower than pre
+
+        valid, details = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400, tolerance_db=3.0
+        )
+
+        # Difference should be negative
+        self.assertLess(details["difference_db"], 0)
+        # Should fail since |difference| > tolerance
+        self.assertFalse(valid)
+
+    def test_validate_noise_floor_warnings_on_failure(self):
+        """Test that warnings are populated when validation fails."""
+        from shock_pulse_analysis.core.noise_floor import validate_noise_floor
+
+        np.random.seed(42)
+        pre_signal = np.random.randn(10000) * 0.1
+        post_signal = np.random.randn(10000) * 0.5  # 5x higher
+
+        valid, details = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400, tolerance_db=3.0
+        )
+
+        self.assertFalse(valid)
+        self.assertGreater(len(details["warnings"]), 0)
+        self.assertTrue(
+            any("exceeds" in w.lower() for w in details["warnings"])
+        )
 
 
 if __name__ == "__main__":
