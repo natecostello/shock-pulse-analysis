@@ -314,28 +314,121 @@ class TestExportResultsJSON(unittest.TestCase):
 class TestExportResultsCSV(unittest.TestCase):
     """Tests for export_results_csv function."""
 
-    def test_not_implemented(self):
-        """Test export_results_csv raises NotImplementedError."""
+    def setUp(self):
+        """Create temporary directory for test files."""
+        self.temp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_export_dict_results(self):
+        """Test exporting dictionary results to CSV."""
         from shock_pulse_analysis.utils.data_io import export_results_csv
 
-        with self.assertRaises(NotImplementedError):
-            export_results_csv({}, "test.csv")
+        filepath = os.path.join(self.temp_dir, "results.csv")
+        results = {
+            "T_pre": 0.1,
+            "T_e": 0.05,
+            "T_E": 0.02,
+            "T_post": 0.3,
+        }
 
-    # TODO: Add tests when implemented
+        export_results_csv(results, filepath)
+
+        # Read and verify
+        with open(filepath, "r") as f:
+            content = f.read()
+
+        self.assertIn("T_pre", content)
+        self.assertIn("0.1", content)
+
+    def test_export_with_header(self):
+        """Test that header row is included."""
+        from shock_pulse_analysis.utils.data_io import export_results_csv
+
+        filepath = os.path.join(self.temp_dir, "results_header.csv")
+        results = {"value1": 1.0, "value2": 2.0}
+
+        export_results_csv(results, filepath, include_header=True)
+
+        with open(filepath, "r") as f:
+            lines = f.readlines()
+
+        # First line should be header
+        self.assertIn("value1", lines[0])
+        self.assertIn("value2", lines[0])
+
+    def test_export_without_header(self):
+        """Test export without header row."""
+        from shock_pulse_analysis.utils.data_io import export_results_csv
+
+        filepath = os.path.join(self.temp_dir, "results_no_header.csv")
+        results = {"value1": 1.0, "value2": 2.0}
+
+        export_results_csv(results, filepath, include_header=False)
+
+        with open(filepath, "r") as f:
+            lines = f.readlines()
+
+        # First line should be data, not header names
+        self.assertIn("1.0", lines[0])
 
 
 class TestSaveProcessedSignal(unittest.TestCase):
     """Tests for save_processed_signal function."""
 
-    def test_not_implemented(self):
-        """Test save_processed_signal raises NotImplementedError."""
+    def setUp(self):
+        """Create temporary directory for test files."""
+        self.temp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_save_csv_format(self):
+        """Test saving signal to CSV format."""
         from shock_pulse_analysis.utils.data_io import save_processed_signal
 
-        signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            save_processed_signal(signal, sample_rate=102400, filepath="test.csv")
+        filepath = os.path.join(self.temp_dir, "signal.csv")
+        signal = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
 
-    # TODO: Add tests when implemented
+        save_processed_signal(signal, sample_rate=1000.0, filepath=filepath)
+
+        # Read back and verify
+        loaded = np.loadtxt(filepath, delimiter=",", skiprows=1)
+        # Should have time and signal columns
+        self.assertEqual(loaded.shape[1], 2)
+
+    def test_save_npy_format(self):
+        """Test saving signal to NPY format."""
+        from shock_pulse_analysis.utils.data_io import save_processed_signal
+
+        filepath = os.path.join(self.temp_dir, "signal.npy")
+        signal = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+
+        save_processed_signal(signal, sample_rate=1000.0, filepath=filepath, format="npy")
+
+        # Read back and verify
+        loaded = np.load(filepath)
+        np.testing.assert_array_almost_equal(loaded, signal)
+
+    def test_save_txt_format(self):
+        """Test saving signal to TXT format."""
+        from shock_pulse_analysis.utils.data_io import save_processed_signal
+
+        filepath = os.path.join(self.temp_dir, "signal.txt")
+        signal = np.array([1.0, 2.0, 3.0])
+
+        save_processed_signal(signal, sample_rate=1000.0, filepath=filepath, format="txt")
+
+        # Read back
+        loaded = np.loadtxt(filepath)
+        np.testing.assert_array_almost_equal(loaded, signal)
 
 
 if __name__ == "__main__":
