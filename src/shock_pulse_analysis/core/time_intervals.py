@@ -377,6 +377,7 @@ def compute_all_intervals(
             - decay_db: For T_e termination (default -20.0)
             - crest_factor: Override computed CF (default: compute)
             - num_cf_intervals: Intervals for CF computation (default 10)
+            - tolerance_multiplier: For T_post approach (default 1.5)
 
     Returns:
         ShockIntervals dataclass with all computed intervals and metadata.
@@ -389,5 +390,100 @@ def compute_all_intervals(
         >>> print(f"T_pre={intervals.t_pre:.3f}, T_e={intervals.t_e:.3f}")
         >>> print(f"T_E={intervals.t_E:.3f}, T_post={intervals.t_post:.3f}")
     """
-    # TODO: Implement complete interval computation
-    raise NotImplementedError("Interval computation not yet implemented")
+    # Validate input
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Parse config with defaults
+    if config is None:
+        config = {}
+
+    threshold_multiplier = config.get("threshold_multiplier", 4.0)
+    decay_db = config.get("decay_db", -20.0)
+    crest_factor_override = config.get("crest_factor", None)
+    num_cf_intervals = config.get("num_cf_intervals", 10)
+    tolerance_multiplier = config.get("tolerance_multiplier", 1.5)
+
+    # Step 1: Detect noise floor from initial signal segment
+    # Use first 10% of signal or first 0.1s, whichever is smaller
+    initial_samples = min(int(0.1 * sample_rate), len(signal) // 10)
+    if initial_samples < 10:
+        initial_samples = min(100, len(signal))
+
+    initial_segment = signal[:initial_samples]
+    # Noise floor is estimated as RMS of initial segment
+    noise_floor_level = float(np.sqrt(np.mean(initial_segment**2)))
+
+    # Ensure noise floor is not zero
+    if noise_floor_level == 0:
+        noise_floor_level = float(np.std(signal)) / 100  # Small fallback
+
+    # Step 2: Identify T_pre (pre-shock duration)
+    t_pre, t_pre_idx = identify_t_pre(
+        signal, sample_rate, noise_floor_level, threshold_multiplier
+    )
+
+    # Step 3: Identify T_e (shock duration)
+    t_e, t_e_idx = identify_t_e(
+        signal, sample_rate, t_pre_idx, noise_floor_level, decay_db
+    )
+
+    # Get shock region for further analysis
+    shock_region = signal[t_pre_idx:t_e_idx]
+
+    # Find peak amplitude and index
+    if shock_region.size > 0:
+        irms_shock = np.abs(shock_region)
+        peak_amplitude = float(np.max(irms_shock))
+        peak_local_idx = int(np.argmax(irms_shock))
+        peak_idx = t_pre_idx + peak_local_idx
+    else:
+        peak_amplitude = 0.0
+        peak_idx = t_pre_idx
+
+    # Step 4: Compute crest factor (or use override)
+    if crest_factor_override is not None:
+        crest_factor = float(crest_factor_override)
+    else:
+        # Compute max crest factor over T_e/10 intervals per MIL-STD
+        if shock_region.size > num_cf_intervals:
+            t_e_duration = t_e  # Already computed
+            try:
+                from shock_pulse_analysis.core.crest_factor import (
+                    compute_maximum_crest_factor,
+                )
+
+                crest_factor, _ = compute_maximum_crest_factor(
+                    shock_region, sample_rate, t_e_duration, num_cf_intervals
+                )
+            except (ImportError, ValueError):
+                # Fallback to default CF=3
+                crest_factor = 3.0
+        else:
+            # Signal too short, use default
+            crest_factor = 3.0
+
+    # Step 5: Identify T_E (energy concentration duration)
+    t_E, t_E_start_idx, t_E_end_idx, _ = identify_t_E(
+        signal, sample_rate, t_pre_idx, t_e_idx, crest_factor
+    )
+
+    # Step 6: Identify T_post (post-shock duration)
+    t_post = identify_t_post(
+        signal, sample_rate, t_e_idx, noise_floor_level, tolerance_multiplier
+    )
+
+    # Create and return ShockIntervals
+    return ShockIntervals(
+        t_pre=t_pre,
+        t_e=t_e,
+        t_E=t_E,
+        t_post=t_post,
+        t_pre_idx=t_pre_idx,
+        t_e_idx=t_e_idx,
+        t_E_start_idx=t_E_start_idx,
+        t_E_end_idx=t_E_end_idx,
+        crest_factor=crest_factor,
+        peak_amplitude=peak_amplitude,
+        peak_idx=peak_idx,
+    )
