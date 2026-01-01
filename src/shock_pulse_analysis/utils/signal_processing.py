@@ -187,11 +187,40 @@ def apply_highpass_filter(
     Returns:
         Filtered signal array.
 
+    Raises:
+        ValueError: If signal is empty or cutoff_freq exceeds Nyquist.
+
     Example:
         >>> filtered = apply_highpass_filter(signal, fs, 1.0)  # Remove < 1 Hz
     """
-    # TODO: Implement highpass filter
-    raise NotImplementedError("Highpass filter not yet implemented")
+    from scipy.signal import butter, sosfilt
+
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    nyquist = sample_rate / 2.0
+    if cutoff_freq >= nyquist:
+        raise ValueError(
+            f"Cutoff frequency ({cutoff_freq} Hz) must be less than "
+            f"Nyquist frequency ({nyquist} Hz)"
+        )
+    if cutoff_freq <= 0:
+        raise ValueError("Cutoff frequency must be positive")
+
+    # Normalize cutoff frequency
+    normalized_cutoff = cutoff_freq / nyquist
+
+    # Design Butterworth highpass filter using second-order sections (SOS)
+    # for numerical stability
+    sos = butter(order, normalized_cutoff, btype="high", output="sos")
+
+    # Apply filter using sosfilt (forward pass only)
+    # For zero-phase, we could use sosfiltfilt, but that adds latency issues
+    filtered = sosfilt(sos, signal)
+
+    return filtered
 
 
 def resample_signal(
