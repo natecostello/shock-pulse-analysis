@@ -102,9 +102,7 @@ def load_csv(
         return signal, sample_rate, time_array
     else:
         # Simple numeric loading with numpy
-        data = np.loadtxt(
-            filepath, delimiter=delimiter, skiprows=skip_rows, ndmin=2
-        )
+        data = np.loadtxt(filepath, delimiter=delimiter, skiprows=skip_rows, ndmin=2)
 
         # Handle single column data
         if data.ndim == 1:
