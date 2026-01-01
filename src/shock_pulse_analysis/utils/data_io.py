@@ -306,8 +306,41 @@ def export_results_csv(
     Example:
         >>> export_results_csv(results, "analysis_results.csv")
     """
-    # TODO: Implement CSV export
-    raise NotImplementedError("CSV export not yet implemented")
+    import csv
+
+    # Convert results to dict if needed
+    if hasattr(results, "to_dict"):
+        data = results.to_dict()
+    elif hasattr(results, "__dict__"):
+        data = results.__dict__.copy()
+    else:
+        data = dict(results)
+
+    # Flatten any nested structures and convert numpy types
+    flat_data = {}
+    for key, value in data.items():
+        if isinstance(value, np.ndarray):
+            if value.size == 1:
+                flat_data[key] = float(value.flatten()[0])
+            else:
+                # Skip arrays for CSV (not suitable for flat format)
+                continue
+        elif isinstance(value, (np.floating, np.integer)):
+            flat_data[key] = float(value)
+        elif isinstance(value, dict):
+            # Skip nested dicts
+            continue
+        else:
+            flat_data[key] = value
+
+    filepath = Path(filepath)
+    with open(filepath, "w", newline="") as f:
+        writer = csv.writer(f)
+
+        if include_header:
+            writer.writerow(flat_data.keys())
+
+        writer.writerow(flat_data.values())
 
 
 def save_processed_signal(
@@ -329,5 +362,23 @@ def save_processed_signal(
     Example:
         >>> save_processed_signal(filtered_signal, fs, "processed.csv")
     """
-    # TODO: Implement signal saving
-    raise NotImplementedError("Signal saving not yet implemented")
+    filepath = Path(filepath)
+    signal = np.asarray(signal, dtype=np.float64)
+
+    # Generate time array if not provided
+    if time is None:
+        time = np.arange(len(signal)) / sample_rate
+
+    if format == "csv":
+        # Save as CSV with time and signal columns
+        data = np.column_stack([time, signal])
+        header = "time,signal"
+        np.savetxt(filepath, data, delimiter=",", header=header, comments="")
+    elif format == "npy":
+        # Save as numpy binary
+        np.save(filepath, signal)
+    elif format == "txt":
+        # Save as simple text (signal only)
+        np.savetxt(filepath, signal)
+    else:
+        raise ValueError(f"Unsupported format: {format}. Use 'csv', 'npy', or 'txt'.")
