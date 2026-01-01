@@ -100,12 +100,42 @@ def integrate_signal(
     Returns:
         Integrated signal array.
 
+    Raises:
+        ValueError: If signal is empty or sample_rate is invalid.
+        ValueError: If method is not 'cumtrapz' or 'cumsum'.
+
     Example:
         >>> velocity = integrate_signal(acceleration, fs)
         >>> displacement = integrate_signal(velocity, fs)
     """
-    # TODO: Implement signal integration
-    raise NotImplementedError("Signal integration not yet implemented")
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+    if sample_rate <= 0:
+        raise ValueError("Sample rate must be positive")
+    if method not in ("cumtrapz", "cumsum"):
+        raise ValueError(f"Method must be 'cumtrapz' or 'cumsum', got '{method}'")
+
+    # Time step for integration
+    dt = 1.0 / sample_rate
+
+    # Perform numerical integration
+    if method == "cumtrapz":
+        # Trapezoidal rule - more accurate
+        # cumtrapz returns n-1 points, prepend zero for same length
+        from scipy.integrate import cumulative_trapezoid
+
+        integrated = cumulative_trapezoid(signal, dx=dt, initial=0)
+    else:
+        # Simple cumulative sum (Euler integration)
+        integrated = np.cumsum(signal) * dt
+
+    # Optionally remove DC offset from result
+    if remove_dc:
+        integrated = integrated - np.mean(integrated)
+
+    return integrated
 
 
 def apply_bandpass_filter(
