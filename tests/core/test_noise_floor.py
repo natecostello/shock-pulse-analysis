@@ -11,7 +11,7 @@ class TestDetectNoiseFloor(unittest.TestCase):
     """Tests for detect_noise_floor function."""
 
     def test_detect_noise_floor_rms_with_known_gaussian_noise(self):
-        """Test noise floor detection with known Gaussian noise using RMS method."""
+        """Test noise floor detection with known Gaussian noise."""
         from shock_pulse_analysis.core.noise_floor import detect_noise_floor
 
         # Create Gaussian noise with known standard deviation
@@ -19,7 +19,9 @@ class TestDetectNoiseFloor(unittest.TestCase):
         known_std = 0.1
         signal = np.random.randn(10000) * known_std
 
-        noise_level, stats = detect_noise_floor(signal, sample_rate=102400, method="rms")
+        noise_level, stats = detect_noise_floor(
+            signal, sample_rate=102400, method="rms"
+        )
 
         # For Gaussian noise, RMS ≈ std (when mean=0)
         self.assertAlmostEqual(noise_level, known_std, delta=0.01)
@@ -35,7 +37,9 @@ class TestDetectNoiseFloor(unittest.TestCase):
         known_std = 0.05
         signal = np.random.randn(10000) * known_std
 
-        noise_level, stats = detect_noise_floor(signal, sample_rate=102400, method="std")
+        noise_level, stats = detect_noise_floor(
+            signal, sample_rate=102400, method="std"
+        )
 
         self.assertAlmostEqual(noise_level, known_std, delta=0.005)
 
@@ -48,7 +52,9 @@ class TestDetectNoiseFloor(unittest.TestCase):
         dc_offset = 5.0
         signal = np.random.randn(10000) * known_std + dc_offset
 
-        noise_level, stats = detect_noise_floor(signal, sample_rate=102400, method="std")
+        noise_level, stats = detect_noise_floor(
+            signal, sample_rate=102400, method="std"
+        )
 
         # STD should be unaffected by DC offset
         self.assertAlmostEqual(noise_level, known_std, delta=0.01)

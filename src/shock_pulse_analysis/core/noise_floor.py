@@ -15,7 +15,7 @@ Functions:
     validate_noise_floor: Compare pre-shock and post-shock noise floors.
 """
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import numpy.typing as npt
@@ -32,8 +32,9 @@ def detect_noise_floor(
     This function analyzes a signal segment (typically pre-shock) to determine
     the measurement system noise floor level using various statistical methods.
 
-    Per MIL-STD-810H: The measurement system noise floor should be characterized
-    by low amplitude stationary random behavior without periodic components.
+    Per MIL-STD-810H: The measurement system noise floor should be
+    characterized by low amplitude stationary random behavior without
+    periodic components.
 
     Args:
         signal: Signal segment to analyze (should be pre-shock noise region).
@@ -59,7 +60,9 @@ def detect_noise_floor(
 
     valid_methods = ("rms", "std", "percentile")
     if method not in valid_methods:
-        raise ValueError(f"Invalid method '{method}'. Must be one of {valid_methods}")
+        raise ValueError(
+            f"Invalid method '{method}'. Must be one of {valid_methods}"
+        )
 
     # Compute statistics
     signal_mean = float(np.mean(signal))
@@ -163,5 +166,41 @@ def validate_noise_floor(
         >>> if not valid:
         ...     print(f"Warning: {details['warnings']}")
     """
-    # TODO: Implement noise floor validation
-    raise NotImplementedError("Noise floor validation not yet implemented")
+    warnings_list: List[str] = []
+
+    # Compute noise floors for both regions
+    # detect_noise_floor returns (level, details) tuple
+    pre_noise_floor, _ = detect_noise_floor(
+        pre_shock_signal, sample_rate, method="rms"
+    )
+    post_noise_floor, _ = detect_noise_floor(
+        post_shock_signal, sample_rate, method="rms"
+    )
+
+    # Compute difference in dB
+    # Use 20*log10 for voltage/amplitude ratio
+    if pre_noise_floor > 0 and post_noise_floor > 0:
+        difference_db = 20.0 * np.log10(post_noise_floor / pre_noise_floor)
+    else:
+        # Handle edge case of zero noise floor
+        difference_db = 0.0
+        warnings_list.append("Zero noise floor detected")
+
+    # Check if within tolerance
+    validation_passed = abs(difference_db) <= tolerance_db
+
+    if not validation_passed:
+        warnings_list.append(
+            f"Noise floor difference ({difference_db:.2f} dB) exceeds "
+            f"tolerance ({tolerance_db:.2f} dB)"
+        )
+
+    details: Dict[str, Any] = {
+        "pre_noise_floor": pre_noise_floor,
+        "post_noise_floor": post_noise_floor,
+        "difference_db": difference_db,
+        "tolerance_db": tolerance_db,
+        "warnings": warnings_list,
+    }
+
+    return validation_passed, details
