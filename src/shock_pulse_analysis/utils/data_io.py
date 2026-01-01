@@ -185,8 +185,46 @@ def load_mat(
         ...     "shock_data.mat", signal_var="accel", sample_rate=102400
         ... )
     """
-    # TODO: Implement MAT file loading
-    raise NotImplementedError("MAT file loading not yet implemented")
+    from scipy.io import loadmat
+
+    filepath = Path(filepath)
+    if not filepath.exists():
+        raise FileNotFoundError(f"File not found: {filepath}")
+
+    # Load MAT file
+    mat_data = loadmat(filepath)
+
+    # Filter out MATLAB metadata keys (start with __)
+    data_vars = {k: v for k, v in mat_data.items() if not k.startswith("__")}
+
+    # Get signal data
+    if signal_var:
+        if signal_var not in data_vars:
+            raise KeyError(f"Signal variable '{signal_var}' not found in MAT file")
+        signal = np.asarray(data_vars[signal_var], dtype=np.float64).flatten()
+    else:
+        # Auto-detect: use first numeric array variable
+        for var_name, var_data in data_vars.items():
+            if isinstance(var_data, np.ndarray) and var_data.size > 1:
+                signal = np.asarray(var_data, dtype=np.float64).flatten()
+                break
+        else:
+            raise KeyError("No suitable signal variable found in MAT file")
+
+    # Get sample rate
+    fs: float
+    if sample_rate_var:
+        if sample_rate_var not in data_vars:
+            raise KeyError(
+                f"Sample rate variable '{sample_rate_var}' not found in MAT file"
+            )
+        fs = float(np.asarray(data_vars[sample_rate_var]).flatten()[0])
+    elif sample_rate is not None:
+        fs = sample_rate
+    else:
+        raise ValueError("Either sample_rate_var or sample_rate must be provided")
+
+    return signal, fs
 
 
 def export_results_json(
