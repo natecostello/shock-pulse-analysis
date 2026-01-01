@@ -72,22 +72,45 @@ class TestDetectNoiseFloor(unittest.TestCase):
 class TestComputeSNR(unittest.TestCase):
     """Tests for compute_snr function."""
 
-    def test_not_implemented(self):
-        """Test compute_snr raises NotImplementedError."""
+    def test_compute_snr_with_known_values(self):
+        """Test SNR calculation with known full scale and noise floor."""
+        from shock_pulse_analysis.core.noise_floor import compute_snr
+
+        # Signal with peak of 100, noise floor of 0.1
+        # SNR = 20 * log10(100 / 0.1) = 20 * log10(1000) = 60 dB
+        np.random.seed(42)
+        noise = np.random.randn(10000) * 0.1
+        signal = noise.copy()
+        signal[5000] = 100.0  # Add peak
+
+        snr = compute_snr(signal, noise_floor_level=0.1)
+        self.assertAlmostEqual(snr, 60.0, delta=0.1)
+
+    def test_compute_snr_with_explicit_full_scale(self):
+        """Test SNR with explicitly provided full scale value."""
+        from shock_pulse_analysis.core.noise_floor import compute_snr
+
+        signal = np.random.randn(1000) * 0.1
+        # Full scale = 10, noise = 0.1
+        # SNR = 20 * log10(10 / 0.1) = 40 dB
+        snr = compute_snr(signal, noise_floor_level=0.1, full_scale=10.0)
+        self.assertAlmostEqual(snr, 40.0, delta=0.1)
+
+    def test_compute_snr_zero_noise_raises(self):
+        """Test that zero noise floor raises ValueError."""
         from shock_pulse_analysis.core.noise_floor import compute_snr
 
         signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            compute_snr(signal, noise_floor_level=0.01)
+        with self.assertRaises(ValueError):
+            compute_snr(signal, noise_floor_level=0.0)
 
-    # TODO: Add tests when implemented
-    # def test_snr_calculation(self):
-    #     """Test SNR calculation is correct."""
-    #     pass
-    #
-    # def test_zero_noise_raises(self):
-    #     """Test that zero noise floor raises ValueError."""
-    #     pass
+    def test_compute_snr_negative_noise_raises(self):
+        """Test that negative noise floor raises ValueError."""
+        from shock_pulse_analysis.core.noise_floor import compute_snr
+
+        signal = np.random.randn(1000)
+        with self.assertRaises(ValueError):
+            compute_snr(signal, noise_floor_level=-0.1)
 
 
 class TestValidateNoiseFloor(unittest.TestCase):
