@@ -1,0 +1,189 @@
+"""
+Signal processing utility module.
+
+This module provides signal processing functions commonly needed for shock
+pulse analysis, including filtering, integration, and spectral analysis.
+
+Per MIL-STD-810H requirements:
+    - DC offset removal is required before computing instantaneous RMS
+    - Integration to velocity/displacement is needed for validation
+    - Sample rate should be ≥2.5× highest frequency of interest
+
+Functions:
+    remove_dc_offset: Remove DC offset from signal.
+    integrate_signal: Integrate signal (acceleration → velocity → displacement).
+    apply_bandpass_filter: Apply bandpass filter to signal.
+    apply_highpass_filter: Apply highpass filter for DC removal.
+    resample_signal: Resample signal to different rate.
+    compute_fft: Compute FFT and frequency content.
+"""
+
+from typing import Any, Optional, Tuple
+
+import numpy as np
+import numpy.typing as npt
+
+
+def remove_dc_offset(
+    signal: npt.NDArray[np.floating[Any]],
+    method: str = "mean",
+) -> npt.NDArray[np.floating[Any]]:
+    """Remove DC offset from signal.
+
+    Per MIL-STD-810H: DC offset must be removed before computing instantaneous
+    RMS for accurate shock characterization.
+
+    Args:
+        signal: Input signal array.
+        method: Removal method - 'mean' (subtract mean), 'median' (subtract
+            median), or 'linear' (remove linear trend).
+
+    Returns:
+        Signal with DC offset removed.
+
+    Example:
+        >>> signal_no_dc = remove_dc_offset(acceleration, method='mean')
+    """
+    # TODO: Implement DC offset removal
+    raise NotImplementedError("DC offset removal not yet implemented")
+
+
+def integrate_signal(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    method: str = "cumtrapz",
+    remove_dc: bool = True,
+) -> npt.NDArray[np.floating[Any]]:
+    """Integrate signal using numerical integration.
+
+    Commonly used to convert:
+        - Acceleration → Velocity
+        - Velocity → Displacement
+
+    Per MIL-STD-810H: Integration should produce physically realizable results.
+    Velocity should be oscillatory during shock with near-zero values at
+    boundaries.
+
+    Args:
+        signal: Input signal array.
+        sample_rate: Sample rate in Hz.
+        method: Integration method - 'cumtrapz' (trapezoidal) or 'cumsum'.
+        remove_dc: Whether to remove DC from result (default True).
+
+    Returns:
+        Integrated signal array.
+
+    Example:
+        >>> velocity = integrate_signal(acceleration, fs)
+        >>> displacement = integrate_signal(velocity, fs)
+    """
+    # TODO: Implement signal integration
+    raise NotImplementedError("Signal integration not yet implemented")
+
+
+def apply_bandpass_filter(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    low_freq: float,
+    high_freq: float,
+    order: int = 4,
+) -> npt.NDArray[np.floating[Any]]:
+    """Apply bandpass filter to signal.
+
+    Uses a Butterworth filter for flat passband response.
+
+    Args:
+        signal: Input signal array.
+        sample_rate: Sample rate in Hz.
+        low_freq: Low cutoff frequency in Hz.
+        high_freq: High cutoff frequency in Hz.
+        order: Filter order (default 4).
+
+    Returns:
+        Filtered signal array.
+
+    Example:
+        >>> filtered = apply_bandpass_filter(signal, fs, 10, 5000)
+    """
+    # TODO: Implement bandpass filter
+    raise NotImplementedError("Bandpass filter not yet implemented")
+
+
+def apply_highpass_filter(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    cutoff_freq: float,
+    order: int = 2,
+) -> npt.NDArray[np.floating[Any]]:
+    """Apply highpass filter for DC/low-frequency removal.
+
+    Per MIL-STD-810H: Measurement system should have low-frequency response
+    appropriate for shock characterization. Highpass filter can remove
+    unwanted low-frequency content.
+
+    Args:
+        signal: Input signal array.
+        sample_rate: Sample rate in Hz.
+        cutoff_freq: Cutoff frequency in Hz.
+        order: Filter order (default 2).
+
+    Returns:
+        Filtered signal array.
+
+    Example:
+        >>> filtered = apply_highpass_filter(signal, fs, 1.0)  # Remove < 1 Hz
+    """
+    # TODO: Implement highpass filter
+    raise NotImplementedError("Highpass filter not yet implemented")
+
+
+def resample_signal(
+    signal: npt.NDArray[np.floating[Any]],
+    original_rate: float,
+    target_rate: float,
+) -> Tuple[npt.NDArray[np.floating[Any]], float]:
+    """Resample signal to a different sample rate.
+
+    Per MIL-STD-810H: Sample rate should be ≥2.5× the highest frequency of
+    interest. Resampling may be needed to standardize data.
+
+    Args:
+        signal: Input signal array.
+        original_rate: Original sample rate in Hz.
+        target_rate: Target sample rate in Hz.
+
+    Returns:
+        Tuple of (resampled_signal, actual_rate).
+
+    Example:
+        >>> resampled, new_fs = resample_signal(signal, 50000, 102400)
+    """
+    # TODO: Implement signal resampling
+    raise NotImplementedError("Signal resampling not yet implemented")
+
+
+def compute_fft(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    window: Optional[str] = "hann",
+    nfft: Optional[int] = None,
+) -> Tuple[npt.NDArray[np.floating[Any]], npt.NDArray[np.floating[Any]]]:
+    """Compute FFT and return frequency content.
+
+    Useful for spectral analysis and identifying frequency content of shock.
+
+    Args:
+        signal: Input signal array.
+        sample_rate: Sample rate in Hz.
+        window: Window function name or None (default 'hann').
+        nfft: FFT length (default: signal length, zero-padded to power of 2).
+
+    Returns:
+        Tuple of (frequencies, magnitudes) arrays.
+
+    Example:
+        >>> freqs, mags = compute_fft(signal, fs)
+        >>> peak_freq = freqs[np.argmax(mags)]
+    """
+    # TODO: Implement FFT computation
+    raise NotImplementedError("FFT computation not yet implemented")

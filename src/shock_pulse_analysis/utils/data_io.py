@@ -1,0 +1,189 @@
+"""
+Data input/output utility module.
+
+This module provides functions for loading shock data from various formats
+and exporting analysis results.
+
+Supported input formats:
+    - CSV files
+    - ASCII/text files
+    - MATLAB .mat files (scipy.io)
+    - UFF (Universal File Format) - future
+
+Supported output formats:
+    - JSON (analysis results)
+    - CSV (time series and results)
+
+Functions:
+    load_csv: Load signal data from CSV file.
+    load_ascii: Load signal data from ASCII/text file.
+    load_mat: Load signal data from MATLAB .mat file.
+    export_results_json: Export analysis results to JSON.
+    export_results_csv: Export analysis results to CSV.
+    save_processed_signal: Save processed signal data.
+"""
+
+from pathlib import Path
+from typing import Any, Optional, Tuple, Union
+
+import numpy as np
+import numpy.typing as npt
+
+
+def load_csv(
+    filepath: Union[str, Path],
+    time_column: Optional[str] = None,
+    signal_column: Optional[str] = None,
+    sample_rate: Optional[float] = None,
+    skip_rows: int = 0,
+    delimiter: str = ",",
+) -> Tuple[
+    npt.NDArray[np.floating[Any]], float, Optional[npt.NDArray[np.floating[Any]]]
+]:
+    """Load signal data from a CSV file.
+
+    Args:
+        filepath: Path to CSV file.
+        time_column: Column name for time data (optional if sample_rate given).
+        signal_column: Column name for signal data (or first numeric column).
+        sample_rate: Sample rate in Hz (if not computing from time column).
+        skip_rows: Number of header rows to skip.
+        delimiter: Column delimiter (default comma).
+
+    Returns:
+        Tuple of (signal_array, sample_rate, time_array) where time_array
+        is None if computed from sample_rate.
+
+    Raises:
+        FileNotFoundError: If file does not exist.
+        ValueError: If required columns not found.
+
+    Example:
+        >>> signal, fs, time = load_csv("shock_data.csv", sample_rate=102400)
+        >>> signal, fs, time = load_csv(
+        ...     "data.csv", time_column="Time", signal_column="Accel"
+        ... )
+    """
+    # TODO: Implement CSV loading
+    raise NotImplementedError("CSV loading not yet implemented")
+
+
+def load_ascii(
+    filepath: Union[str, Path],
+    sample_rate: float,
+    skip_rows: int = 0,
+    column_index: int = 0,
+) -> npt.NDArray[np.floating[Any]]:
+    """Load signal data from ASCII/text file.
+
+    Assumes single column of data or specified column index.
+
+    Args:
+        filepath: Path to ASCII file.
+        sample_rate: Sample rate in Hz.
+        skip_rows: Number of header rows to skip.
+        column_index: Column index if multiple columns (default 0).
+
+    Returns:
+        Signal array.
+
+    Example:
+        >>> signal = load_ascii("shock.txt", sample_rate=102400, skip_rows=1)
+    """
+    # TODO: Implement ASCII loading
+    raise NotImplementedError("ASCII loading not yet implemented")
+
+
+def load_mat(
+    filepath: Union[str, Path],
+    signal_var: Optional[str] = None,
+    sample_rate_var: Optional[str] = None,
+    sample_rate: Optional[float] = None,
+) -> Tuple[npt.NDArray[np.floating[Any]], float]:
+    """Load signal data from MATLAB .mat file.
+
+    Args:
+        filepath: Path to .mat file.
+        signal_var: Variable name for signal data (auto-detect if None).
+        sample_rate_var: Variable name for sample rate (optional).
+        sample_rate: Sample rate in Hz if not in file.
+
+    Returns:
+        Tuple of (signal_array, sample_rate).
+
+    Raises:
+        FileNotFoundError: If file does not exist.
+        KeyError: If required variables not found.
+
+    Example:
+        >>> signal, fs = load_mat(
+        ...     "shock_data.mat", signal_var="accel", sample_rate=102400
+        ... )
+    """
+    # TODO: Implement MAT file loading
+    raise NotImplementedError("MAT file loading not yet implemented")
+
+
+def export_results_json(
+    results: Any,
+    filepath: Union[str, Path],
+    indent: int = 2,
+    include_metadata: bool = True,
+) -> None:
+    """Export analysis results to JSON file.
+
+    Args:
+        results: AnalysisResults object or dict to export.
+        filepath: Output file path.
+        indent: JSON indentation (default 2).
+        include_metadata: Whether to include metadata (default True).
+
+    Example:
+        >>> export_results_json(results, "analysis_results.json")
+    """
+    # TODO: Implement JSON export
+    raise NotImplementedError("JSON export not yet implemented")
+
+
+def export_results_csv(
+    results: Any,
+    filepath: Union[str, Path],
+    include_header: bool = True,
+) -> None:
+    """Export analysis results to CSV file.
+
+    Exports key metrics in a flat CSV format suitable for spreadsheets.
+
+    Args:
+        results: AnalysisResults object or dict to export.
+        filepath: Output file path.
+        include_header: Whether to include column header (default True).
+
+    Example:
+        >>> export_results_csv(results, "analysis_results.csv")
+    """
+    # TODO: Implement CSV export
+    raise NotImplementedError("CSV export not yet implemented")
+
+
+def save_processed_signal(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    filepath: Union[str, Path],
+    time: Optional[npt.NDArray[np.floating[Any]]] = None,
+    format: str = "csv",
+) -> None:
+    """Save processed signal data to file.
+
+    Args:
+        signal: Signal array to save.
+        sample_rate: Sample rate in Hz.
+        filepath: Output file path.
+        time: Optional time array (computed from sample_rate if None).
+        format: Output format - 'csv', 'npy', or 'txt'.
+
+    Example:
+        >>> save_processed_signal(filtered_signal, fs, "processed.csv")
+    """
+    # TODO: Implement signal saving
+    raise NotImplementedError("Signal saving not yet implemented")

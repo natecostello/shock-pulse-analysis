@@ -1,0 +1,28 @@
+# Development dependencies for shock-pulse-analysis
+# Install with: pip install -r requirements-dev.txt
+
+# Include production dependencies
+-r requirements.txt
+
+# Code formatting
+black>=22.0.0
+
+# Linting
+flake8>=4.0.0
+
+# Type checking
+mypy>=0.950
+
+# Import sorting
+isort>=5.10.0
+
+# Test coverage
+coverage>=6.0
+
+# Jupyter notebooks
+jupyter>=1.0.0
+notebook>=6.4.0
+
+# Type stubs for dependencies
+pandas-stubs
+types-setuptools

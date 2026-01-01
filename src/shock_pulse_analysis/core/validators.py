@@ -1,0 +1,194 @@
+"""
+Signal validation module.
+
+This module provides functions for validating shock measurement signals as
+specified in MIL-STD-810H Annex B Sections 3.3 and 4.
+
+Validation is critical for ensuring measurement integrity before analysis.
+Key validation checks include:
+    - Signal properties (no clipping, no missing data, adequate sample rate)
+    - Velocity integration (oscillatory behavior, near-zero at boundaries)
+    - Displacement integration (physical realizability)
+    - Anomaly detection (clipping, noise corruption, missing sensors)
+
+Per MIL-STD-810H: Velocity tends to be quite sensitive to sensor or signal
+conditioning anomalies that invalidate measurements.
+
+Functions:
+    validate_signal_properties: Check basic signal integrity.
+    validate_velocity_integration: Validate via acceleration integration.
+    validate_displacement_integration: Validate via velocity integration.
+    detect_signal_anomalies: Detect various signal problems.
+    validate_shock_simple: Determine if shock is simple vs complex.
+"""
+
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+import numpy.typing as npt
+
+
+@dataclass
+class ValidationResult:
+    """Result of a validation check.
+
+    Attributes:
+        passed: Whether validation passed.
+        message: Description of result.
+        details: Additional details and metrics.
+    """
+
+    passed: bool
+    message: str
+    details: Dict[str, Any]
+
+
+def validate_signal_properties(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    max_freq: float = 10000.0,
+) -> ValidationResult:
+    """Validate basic signal properties.
+
+    Checks for:
+        - No NaN or Inf values
+        - No clipping/saturation (repeated max/min values)
+        - Adequate sample rate (≥ 2.5 * max_freq per MIL-STD)
+        - Reasonable dynamic range
+
+    Args:
+        signal: Signal array to validate.
+        sample_rate: Sample rate in Hz.
+        max_freq: Maximum frequency of interest (default 10 kHz).
+
+    Returns:
+        ValidationResult with pass/fail status and details.
+
+    Example:
+        >>> result = validate_signal_properties(accel, fs)
+        >>> if not result.passed:
+        ...     print(f"Validation failed: {result.message}")
+    """
+    # TODO: Implement signal property validation
+    raise NotImplementedError("Signal property validation not yet implemented")
+
+
+def validate_velocity_integration(
+    acceleration: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    remove_dc: bool = True,
+) -> Tuple[ValidationResult, npt.NDArray[np.floating[Any]]]:
+    """Validate signal by integrating acceleration to velocity.
+
+    Per MIL-STD-810H Annex B Section 3.3: Velocity should have:
+        - Clear physical interpretation
+        - Oscillatory behavior during shock
+        - Near-zero velocity at beginning and end
+        - Characteristic pre/post shock noise floor behavior
+
+    Velocity tends to be quite sensitive to sensor or signal conditioning
+    anomalies that invalidate measurements.
+
+    Args:
+        acceleration: Acceleration signal array.
+        sample_rate: Sample rate in Hz.
+        remove_dc: Whether to remove DC before integration (default True).
+
+    Returns:
+        Tuple of (ValidationResult, velocity_array).
+
+    Example:
+        >>> result, velocity = validate_velocity_integration(accel, fs)
+        >>> if result.passed:
+        ...     print("Velocity validation passed")
+    """
+    # TODO: Implement velocity integration validation
+    raise NotImplementedError("Velocity integration validation not yet implemented")
+
+
+def validate_displacement_integration(
+    velocity: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    remove_dc: bool = True,
+) -> Tuple[ValidationResult, npt.NDArray[np.floating[Any]]]:
+    """Validate by integrating velocity to displacement.
+
+    Per MIL-STD-810H Annex B Section 3.3: Integration of velocity to obtain
+    displacement is an extended requirement. Reasonable values for displacement
+    should be apparent and physically realizable.
+
+    Args:
+        velocity: Velocity signal array.
+        sample_rate: Sample rate in Hz.
+        remove_dc: Whether to remove DC before integration (default True).
+
+    Returns:
+        Tuple of (ValidationResult, displacement_array).
+
+    Example:
+        >>> result, disp = validate_displacement_integration(velocity, fs)
+        >>> print(f"Max displacement: {np.max(np.abs(disp)):.4f}")
+    """
+    # TODO: Implement displacement integration validation
+    raise NotImplementedError("Displacement integration validation not yet implemented")
+
+
+def detect_signal_anomalies(
+    signal: npt.NDArray[np.floating[Any]],
+    noise_floor_level: float,
+) -> List[Dict[str, Any]]:
+    """Detect anomalies in the signal.
+
+    Per MIL-STD-810H Annex B Section 4, detects:
+        - Clipping: Signal conditioning overdrive with flat tops/bottoms
+        - Missing signals: Noisy or missing measurements
+        - Noise corruption: Combined amplifier overdrive and noise
+        - Spurious spikes: Single noise spikes (may be correctable)
+
+    Args:
+        signal: Signal array to analyze.
+        noise_floor_level: Measured noise floor level.
+
+    Returns:
+        List of anomaly dictionaries with keys:
+            - type: Anomaly type ('clipping', 'missing', 'noise', 'spike')
+            - severity: 'warning' or 'error'
+            - location: Sample indices where anomaly detected
+            - description: Human-readable description
+
+    Example:
+        >>> anomalies = detect_signal_anomalies(signal, noise_level)
+        >>> for a in anomalies:
+        ...     print(f"{a['severity'].upper()}: {a['description']}")
+    """
+    # TODO: Implement anomaly detection
+    raise NotImplementedError("Signal anomaly detection not yet implemented")
+
+
+def validate_shock_simple(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    intervals: Optional[Dict[str, Any]] = None,
+) -> Tuple[bool, str]:
+    """Determine if shock is simple (single event) vs complex (multiple events).
+
+    Per MIL-STD-810H Annex B Section 2: A "simple shock" is defined by three
+    characteristic regions (pre, shock, post). Complex shocks have multiple
+    rebounds or events and require different treatment (typically TWR only).
+
+    Args:
+        signal: Signal array to analyze.
+        sample_rate: Sample rate in Hz.
+        intervals: Optional pre-computed intervals dict.
+
+    Returns:
+        Tuple of (is_simple, classification_message).
+
+    Example:
+        >>> is_simple, msg = validate_shock_simple(signal, fs)
+        >>> if not is_simple:
+        ...     print(f"Complex shock detected: {msg}")
+    """
+    # TODO: Implement simple vs complex shock classification
+    raise NotImplementedError("Shock classification not yet implemented")

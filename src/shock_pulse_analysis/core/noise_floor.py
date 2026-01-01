@@ -1,0 +1,119 @@
+"""
+Noise floor detection and characterization module.
+
+This module provides functions for detecting and characterizing the measurement
+system noise floor in shock pulse data, as specified in MIL-STD-810H Annex A.
+
+The noise floor is critical for:
+    - Establishing SNR requirements (≥60 dB voltage-based)
+    - Identifying the start of the shock (T_pre boundary)
+    - Validating measurement system integrity
+
+Functions:
+    detect_noise_floor: Detect noise floor level from signal segment.
+    compute_snr: Calculate signal-to-noise ratio in dB.
+    validate_noise_floor: Compare pre-shock and post-shock noise floors.
+"""
+
+from typing import Any, Dict, Optional, Tuple
+
+import numpy as np
+import numpy.typing as npt
+
+
+def detect_noise_floor(
+    signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    method: str = "rms",
+    window_size: Optional[int] = None,
+) -> Tuple[float, Dict[str, Any]]:
+    """Detect the noise floor level from a signal segment.
+
+    This function analyzes a signal segment (typically pre-shock) to determine
+    the measurement system noise floor level using various statistical methods.
+
+    Per MIL-STD-810H: The measurement system noise floor should be characterized
+    by low amplitude stationary random behavior without periodic components.
+
+    Args:
+        signal: Signal segment to analyze (should be pre-shock noise region).
+        sample_rate: Sample rate in Hz.
+        method: Detection method - 'rms', 'std', or 'percentile'.
+        window_size: Optional window size for windowed analysis.
+
+    Returns:
+        Tuple of (noise_floor_level, statistics_dict) where statistics_dict
+        contains additional information like mean, std, percentiles.
+
+    Raises:
+        ValueError: If signal is empty or method is invalid.
+
+    Example:
+        >>> pre_shock = signal[:int(0.5 * sample_rate)]  # First 0.5 seconds
+        >>> noise_level, stats = detect_noise_floor(pre_shock, sample_rate)
+        >>> print(f"Noise floor: {noise_level:.4f}")
+    """
+    # TODO: Implement noise floor detection
+    raise NotImplementedError("Noise floor detection not yet implemented")
+
+
+def compute_snr(
+    signal: npt.NDArray[np.floating[Any]],
+    noise_floor_level: float,
+    full_scale: Optional[float] = None,
+) -> float:
+    """Calculate signal-to-noise ratio in dB.
+
+    Per MIL-STD-810H Section 1.1: The voltage-based SNR must be ≥60 dB:
+        SNR = 20 * log10(V_FullScale / V_NoiseFloor)
+
+    Args:
+        signal: Signal array to analyze.
+        noise_floor_level: Measured noise floor level.
+        full_scale: Optional full scale value. If None, uses signal peak.
+
+    Returns:
+        SNR value in dB.
+
+    Raises:
+        ValueError: If noise_floor_level is zero or negative.
+
+    Example:
+        >>> snr = compute_snr(shock_signal, noise_level)
+        >>> print(f"SNR: {snr:.1f} dB")
+        >>> assert snr >= 60, "SNR requirement not met"
+    """
+    # TODO: Implement SNR computation
+    raise NotImplementedError("SNR computation not yet implemented")
+
+
+def validate_noise_floor(
+    pre_shock_signal: npt.NDArray[np.floating[Any]],
+    post_shock_signal: npt.NDArray[np.floating[Any]],
+    sample_rate: float,
+    tolerance_db: float = 3.0,
+) -> Tuple[bool, Dict[str, Any]]:
+    """Validate and compare pre-shock and post-shock noise floors.
+
+    Per MIL-STD-810H Annex B: The post-shock noise floor is typically higher
+    than the pre-shock noise floor due to boundary condition changes. Excessive
+    differences or non-Gaussian behavior in the post-shock noise floor may
+    indicate degraded instrumentation.
+
+    Args:
+        pre_shock_signal: Signal segment from pre-shock region.
+        post_shock_signal: Signal segment from post-shock region.
+        sample_rate: Sample rate in Hz.
+        tolerance_db: Acceptable difference in dB between noise floors.
+
+    Returns:
+        Tuple of (validation_passed, details_dict) where details_dict contains
+        pre_noise_floor, post_noise_floor, difference_db, and warnings.
+
+    Example:
+        >>> valid, details = validate_noise_floor(pre, post, sample_rate)
+        >>> if not valid:
+        ...     print(f"Warning: {details['warnings']}")
+    """
+    # TODO: Implement noise floor validation
+    raise NotImplementedError("Noise floor validation not yet implemented")

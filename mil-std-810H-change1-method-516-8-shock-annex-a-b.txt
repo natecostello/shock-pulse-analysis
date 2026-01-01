@@ -1,0 +1,1040 @@
+MIL-STD-810H w/CHANGE 1
+METHOD 516.8 ANNEX A and B
+EXTRACTED TEXT
+
+================================================================================
+PAGE 1
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-1 
+ 
+METHOD 516.8, ANNEX A 
+MEASUREMENT SYSTEM CHARACTERIZATION AND BASIC PROCESSING 
+ 
+1.  SINGLE SHOCK EVENT MEASUREMENT SYSTEM CHARACTERIZATION AND BASIC 
+PROCESSING 
+The following paragraphs discuss basic measurement system acquisition characteristics, followed by a discussion on 
+the correct identification of the parts of a measured shock (in particular the duration of a shock).  Information in Annex 
+A is essential for the processing of measured data for a laboratory test specification. 
+1.1 Measurement System and Signal Conditioning Parameters 
+The data recording instrumentation shall have flat frequency response to the maximum frequency of interest (𝑓𝑓ெ௔𝑥𝑥).  
+If 𝑓𝑓ெ௔𝑥𝑥 is not specified, a default value of 10 KHz is recommended for acquisition at each measurement location.  
+Defining AAf as the 3dB half-power point cut-off frequency of the low-pass analog anti-alias filter, max < AAff  is 
+implied to maintain flat frequency response.  The digitizing rate must be at least 2.5 times the filtering frequency 𝑓𝑓ெ௔𝑥𝑥.  
+Note that when measurements of peak amplitude are used to qualify the shock level, a sample rate of at least 10 times 
+the filtering frequency (100 thousand samples per second for the default case) is required. For SRS considerations a 
+measurement shock should be acquired at 10 times the filtering frequency or resampled to 10 times the filtering 
+frequency.  
+It is imperative that a responsibly designed signal conditioning system be employed to reject possibility of any aliasing.   
+Analog anti-alias filters must be in place before the digitizing portion of the signal conditioning system.  The selected 
+anti-alias filtering must have an amplitude attenuation of 50 dB or greater, and a pass band flatness within one dB 
+across the frequency bandwidth of interest for the measurement (see Figure 516.8-1a).  Subsequent re-sampling for 
+either up-sampling (interpolation) or down-sampling (decimation) must be in accordance with standard practices and 
+consistent with the analog anti-alias configuration.). 
+ 
+Figure 516.8A-1a.  Filter attenuation (conceptual, not filter specific). 
+The end to end alias rejection of the final digitized output must be shown to meet the requirements in Figure 516.8 A-
+1a.  The anti-alias characteristics must provide an attenuation of 50 dB or greater for frequencies that will fold back 
+into the bandwidth of interest (passband).  Generally, for validly acquired digital shock time history data spectral data 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 2
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-2 
+ 
+including SRS plots are only presented for frequencies within the passband (up to 𝑓𝑓ெ௔𝑥𝑥). However, this restriction is 
+not to constrain digital data validation procedures that require assessment of digitally acquired data to the Nyquist 
+frequency (either for the initial Analog to Digital Conversion (ADC) or subsequent re-sampled sequences). It should 
+be noted that it is possible that certain sensor/signal conditioning systems may display substantial "out-of-band" 
+frequency content, i.e., greater than 𝑓𝑓ெ௔𝑥𝑥 but less than the Nyquist frequency, in digital processing. For example, a 
+Fourier spectra estimate over the duration of the shock may display "general signal" to "noise" that seemingly 
+contradicts the filter attenuation criterion displayed in Figure 516.8A-1a. In this case the signal conditioning system 
+must be subject to the "verification of alias rejection" described in the paragraph to follow. If the signal conditioning 
+system is verified as non-aliasing then the substantial frequency content between 𝑓𝑓ெ௔𝑥𝑥 and the Nyquist frequency can 
+be digitally filtered out if desired.   
+Verification of alias rejection should start by establishing the dynamic range within the pass band in terms of the signal 
+to noise ratio (SNR).  The voltage based 1020log ( )= NoisefloorFullScaleSNR V V must be t60dB.  Once sufficient SNR is 
+verified, establishing the alias rejection characteristics may be determined using an input sine wave with a magnitude 
+of 0.5 * full scale range and at the lowest frequency range that can impinge i.e., be aliased into 𝑓𝑓ெ௔𝑥𝑥, and then 
+confirming (using the IEEE 1057 sine wave test procedure or through inspection of the time domain data) that the 
+alias rejection is sufficient at this frequency for the signal conditioning system. 
+For a conventional multi-bit ADC such as flash or successive approximation design, if a 100 thousand sample/second 
+digitizing rate is used, for example, then 𝑓𝑓ே𝑦𝑦௤௨௜௦𝑡𝑡= 50 KHz.  Theory says that if a signal above the Nyquist Ratio is 
+present, it will "fold over" into a frequency below the Nyquist ratio.  The equation is: 
+ Fa = absolute value [(Fs*n)-F], where 
+ Fa = frequency of "alias" 
+ F = frequency of input signal 
+ Fs = sample rate 
+ n = integer number of sample rate (Fs) closest to input signal frequency (F) 
+Hence, the lowest frequency range that can fold back into the 10 KHz passband is from 90 KHz to 110 KHz.   
+It should be noted that Sigma Delta (SD) digitizers "oversample" internally at a rate several times faster than the 
+output data rate and that analog anti-alias filtering is still required.  For illustrative purposes, consider an example for 
+a SD digitizer with a bandwidth of interest up to 10 KHz that samples internally at 𝑓𝑓௦ = 800 thousand samples/second. 
+The internal analog based Nyquist frequency by definition is 400 KHz, hence the analog anti-alias filter should 
+attenuate 50 dB or more content that can fold back into the 10 KHz pass band (790 KHz to 810 KHz and similar bands 
+that are higher in frequency).  Figure 516.8A-1b illustrates sampling frequencies, Nyquist frequencies, and frequency 
+bands that can fold back into the bandwidth of interest for both conventional and over sampling digitizers, such as the 
+Sigma Delta.  Observe that for the example SD design, there is significant bandwidth above the 10 KHz desired 𝑓𝑓ெ௔𝑥𝑥 
+and the Nyquist rate that is not useable due primarily to quantization error, an artifact of the single bit SD design.  The 
+output of a SD ADC will be digitally filtered and resampled yielding a new effective sampling rate 𝑓𝑓஽𝑅𝑅 which in turn 
+yields a new Nyquist rate for the decimated signal of 𝑓𝑓஽𝑅𝑅 2Τ .  Through careful selection the digital filter cutoff 
+frequency, the majority of noise between 𝑓𝑓஽𝑅𝑅 2Τ  and 𝑓𝑓௦ is removed while maintaining a nearly flat frequency response 
+through 𝑓𝑓ெ௔𝑥𝑥.  The SD oversampling rate 𝑀𝑀𝑆𝑆ܱ= 𝑓𝑓௦ 𝑓𝑓஽𝑅𝑅Τ , which is directly correlated to dynamic range, is one of 
+several design parameters for a SD ADC.  Most reputable vendors will provide a detailed specification sheet associated 
+with their products, however, it is strongly recommended that one verifies aliasing rejection and noise floor 
+characteristics as recommended above prior to employing any signal conditioning/digitizing system in the acquisition 
+of critical field data.  
+   
+ 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 3
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-3 
+ 
+ 
+Figure 516.8A-1b Illustration of sampling rates and out of band "fold over" frequencies for Conventional and 
+Oversampling (Sigma-Delta) based data acquisition systems. 
+1.2 Measurement Shock Identification 
+A "simple shock" is being addressed in this Method (excluding Procedure VIII and the example of a complex shock 
+provided in Annex B), i.e., the impulse force input defines a single "event" arising from a characteristic phenomenon.  
+A "simple shock" is defined by a measurement, e.g., acceleration, with three characteristic regions: 
+a. An initial low amplitude stationary random measurement termed the measurement system noise 
+floor. 
+ b. A series of erratic high amplitude decaying measurement amplitudes termed the shock. 
+c. A comparatively low level stationary measurement at or just above the instrumentation noise floor 
+termed the post-shock noise floor. 
+NOTE: If periodic components or non-Gaussian behavior are present in the measurement system noise 
+floor, the signal conditioning system needs to be examined.  If periodic components are present in the 
+post-shock noise floor but the general amplitude is relative ly stationary, it is indicative of 
+mounting/materiel resonance response.  A trained analyst needs to decide the importance of such 
+resonance information in a laboratory test specification.  This decision should be based upon the lowest 
+mounted fundamental frequency of the materiel.  In general, shock information should not be unduly 
+extended in order to accommodate the full extent of the resonant "ringing" behavior. 
+10  
+KHz 
+100  
+Ksps 
+10  
+KHz 
+Bandwidth of  
+Interest 
+ Frequencies Above   
+Bandwidth of Interest 
+Frequencies that fold over into the   
+bandwidth of interest =  
+ 90 to   
+110 KHz 
+ Conventional ADC (Flash, Successive Approximation, etc.) 
+Oversampling ADC   
+(Sigma Delta, etc.) 
+Frequencies that fold over into the   
+bandwidth of interest =  
+790  
+to  
+810 KHz 
+ 800  
+Ksps 
+Bandwidth of  
+Interest 
+Frequencies Above   
+Bandwidth of Interest 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 4
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-4 
+ 
+It is always imperative that the data be carefully analyzed to ensure the measurement is free of corruption, and the 
+nature of the event is physically well grounded.  This subject is discussed in greater detail in Annex B. 
+The example that follows will illustrate initial time domain assessment of a typical transient acceleration time history.  
+Annex B will provide frequency domain and more advanced assessment.  Figure 516.8A-2 displays the measurement 
+shock that will be considered for proper processing in both the time and frequency domain.  The phenomenon 
+producing the shock has initial high frequency/high energy input, followed by a form of ringing or resonance decay.  
+The measurement shock exists between 617 milliseconds and 1560 milliseconds. 
+ 
+ 
+Figure 516.8A-2.  Example acceleration time history. 
+1.3 Effective Pulse Duration for Non-Classical Shocks 
+When considering the two non-classical shock alternatives discussed in paragraph 1.2, the analyst (and ultimately test 
+operator), will need to consider the effective durations (including the overall shock duration (eT ) and the concentration 
+of energy duration (ET )) for the pulse to be replicated.  In the case in which TWR is selected as the implementation 
+method, the duration of the transient event is straightforward.  The test operator should simply identify the pre-pulse 
+and post-pulse noise floor levels that will indicate reasonable start and end times for the TWR based event.  In the 
+case in which a reference transient is to be synthesized based upon an SRS reference, the SRS reference must come 
+with recommended effective durations established by the analyst review of the data ensemble used to develop the SRS 
+reference.  The analyst may view the effective durations of a transient event from a number of perspectives.  However, 
+the final guidance on effective durations provided to the test operator with the reference SRS should be simplified to 
+manageable parameters to which the test operator will be able to implement efficiently. Providing the test operator 
+both the shock duration eT  and the concentration of energy duration ET  is recommended for any SRS based laboratory 
+shock test. With the SRS magnitude controlling the synthesized pulse magnitude and botheT  and  ET  defining energy 
+distribution, the synthesized pulse should resemble a measured pulse having the same SRS.  The concept of effective 
+durations is discussed further in the following paragraphs. Annex B contains more information on determining eT  and  
+ET   based upon easily computed "instantaneous root-mean-square" computations. 
+0 0.5 1 1.5 2 2.5-100
+-80
+-60
+-40
+-20
+0
+20
+40
+60
+80
+100
+Time (sec)
+Acceleration (G)
+Mechanical Shock (6000 Hz BW)
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 5
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-5 
+ 
+As mentioned in paragraph 1.2, a "simple shock" (refer to Figure 516.8A-3), is defined in terms of three time intervals: 
+ a. The first time interval; preT  is usually well defined and occurs prior to the shock where the 
+measurement represents the measurement system noise floor. 
+ b. The second interval; eT  is termed the shock duration and is defined as the duration from the zero 
+crossing for the first measurement acceleration "above the instrumentation noise floor" until the perceived 
+"termination" of the shock. This interval contains the interval with the highest concentration of energy,ET  , defined 
+as the minimum length of time that contains any time history magnitudes exceeding in absolute value PkA
+CF  (see 
+detailed discussion below). 
+ c. The third time interval; postT  is the time from the "termination" of the shock until the measurement 
+signal approaches or reaches levels of the measurement system noise floor.  (In general, shocks over reasonable 
+characterization/identification times seldom decay to the levels of the pre-shock noise floor.)  This third time interval 
+can be termed the post-shock noise floor that is above, but includes the measurement system noise floor. 
+0 0.5 1 1.5 2 2.5-100
+-80
+-60
+-40
+-20
+0
+20
+40
+60
+80
+100
+Time (sec)
+Acceleration (G)
+Mechanical Shock (6000 Hz BW)
+ 
+ 
+Figure 516.8A-3.  Example simple shock time history with segment identification. 
+ 
+In general, for further processing it is convenient, if possible, to select the intervalpreT  of duration equal to postT and 
+these intervals should be reasonably comparable or equal in length toeT .  The same amount of "time/amplitude" 
+information is available in all three intervals. 
+ 
+ 
+ 
+Tpre Tpost 
+Te 
+TE 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 6
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-6 
+ 
+1.3.1 Calculation of eT . 
+There is historical precedence in which the shock durationeT was defined as, "the minimum length of continuous time 
+that contains the root-mean-square (RMS) time history amplitudes exceeding in value ten percent of the peak RMS 
+amplitude associated with the shock event.  The short-time averaging time for the unweighted RMS computation is 
+assumed to be between ten and twenty percent of eT ."  The previous definitions also included discussion relative to 
+the relationship between eT and ET  at which point it was recognized that this relationship is dependent upon the 
+"shape" of the true RMS of the time history.  Although the previous definition of eT  is a useful analysis tool, eT is 
+now defined from the zero crossing for the first measurement acceleration "above the instrumentation noise floor" 
+until the perceived "termination" of the shock as discussed above.  This parameter provides a reasonable bound on the 
+interval in which the reference time history contains measurable energy levels above the noise floor.  In synthesizing 
+the reference pulse for an SRS based laboratory test, the user should set the window length, (time-domain block size), 
+containing the reference signal to eT or the nearest programmable interval greater than  eT .  Observe that unlike the 
+field measurements, the noise floor of the synthesized signal will actually be zero.  Zero padding outside of the interval 
+eT will have no effect on the SRS computation. In the event eT  (the shock duration) is not provided, define 
+min
+2.5
+eT f=  
+where minf is the lowest frequency in the reference SRS (this will allow a minimum duration sufficient to allow up to 
+5 half-cycles of the lowest frequency component in the reference time history. eT  includes both the primary 
+"concentration of energy" and an "extension of energy" duration.   
+1.3.2 Calculation of ET .  
+ET  represents a "concentration of energy" duration. There is historical precedence in which ET was defined to be the 
+minimum length of time that contains any time history magnitudes exceeding in absolute value one-third of the shock 
+peak magnitude absolute value, i.e., 3
+PkA , associated with the reference time history.  This assumes the shock peak 
+amplitude, PkA , has been validated, e.g., it is not an "instrumentation noise spike."  A definition of ET that considers 
+the crest factor, = PkCF A RMS , associated with the single shock or shock data ensemble from the reference SRS is 
+defined.  The crest factor is computed in small intervals over the durationeT , (e.g. /10eT ), and the "maximum crest 
+factor" computed on the individual intervals is defined as CF .  This yields a revised definition of ET  based on the 
+minimum length of time that contains any time history magnitudes exceeding in absolute valuePkA
+CF .  Even though 
+the crest factor is a stationary random vibration concept applied when Gaussian or particularly non-Gaussian time 
+histories are considered in stationary random vibration, it can be justified for use in terms of a shock if it is realized 
+that peak amplitudes are of a random nature and come at random times.  All amplitudes less than the last amplitude 
+greater than PkA
+CF define a time of between greater energy concentration and lesser energy concentration that can be 
+quite robust.  The analyst must however be immune from selecting a random amplitude spike time far from the major 
+energy concentration, i.e., too strict an application of the concept for determiningET .  Generally, the larger the CF
+the greater ET  so selection of several 'CF sand comparing 'ETs  is recommended.  For several shocks, i.e., an 
+ensemble, varying CF  and assembling a table of 'ETs  should provide the analyst a robust method for establishing 
+duration ET for synthesis.  Plots of CF versus ET  would indicate the sensitivity between the two variables.    In the 
+event  ET  is not provided, the test operator should assume the CF to be 3, and synthesize a pulse such that ET  for the 
+synthesized reference time history is characterized by ET based on the minimum length of time that contains any time 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 7
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-7 
+ 
+history magnitudes exceeding in absolute value of 3
+PkA  .  Having established a nominal value forET , the synthesis 
+of a representative pulse shall have a tolerance of0.8 1.2≤≤EE ETT T .   
+1.3.3 Implementation Considerations. 
+In summary, it is desired that the reference transient synthesized based upon an SRS reference has reasonably similar 
+temporal characteristics to that of the field data from which the SRS reference was derived.  The analyst developing 
+SRS based test criteria should carefully investigate the effective duration of the ensemble of transient events from 
+which the final test criteria was based, and document the results along with the SRS.  The laboratory technician 
+synthesizing the reference pulse should then be able to consider the variables, ܨܥ , eT and ET , associated with effective 
+duration in the synthesis process.  As an example, the above durations and associated time intervals are displayed for 
+the typical simple shock in Figure 516.8A-3 where the pre-shock noise floor 𝑇𝑇௣௥𝑛𝑛 ؜0 →0.617 ݏܿ𝑒𝑒  and the post-
+shock noise floor is defined as  𝑇𝑇௣𝑡𝑡௦𝑡𝑡 ؜ )()( to pre e pre e preTT TT T++ + .  preT and postT were taken to be the same 
+duration for processing comparison convenience.  0.943 sec=eT , is identified by the dashed lines between 0.617 
+and 1.56 seconds.  The maximum crest factor, computed in intervals of 10eT  was computed to be ܨܥ؆5.  ܣ௣௞ห
+ܨܥ൘  
+is identified by the horizontal lines based on ܨܥ؆5 and 98.17=pkAG (that occurred at time 0.735 sec=pkT ).  
+𝑇𝑇ா ؆0.230 ݏܿ𝑒𝑒  is identified by the interval between the first occurrence of ܣ௣௞ห
+ܨܥ൘  that occurs at approximately 
+0.625 seconds and the last occurrence of ܣ௣௞ห
+ܨܥ൘  that occurs at approximately 0.860 seconds. 
+1.4 Shock Response Spectrum 
+The SRS, either acceleration maximax SRS estimates or the pseudo-velocity maximax SRS, is the primary "frequency 
+domain" descriptor that links time history shock amplitudes to some physical model, i.e., the shock model.  The below  
+paragraphs will provide a description of the SRS options in addition to SRS estimates that may be used to imply the 
+validity of the measured shock information. 
+1.4.1 Processing Guidelines 
+The maximax SRS value at a given undamped natural oscillator frequency,nf , describes the maximum response 
+(positive, negative, primary, and residual) of the mass of a damped single degree of freedom (SDOF) system at this 
+frequency to a shock base input time history, e.g., acceleration, of duration eT  (see Figure 516.8-1 for the appropriate 
+model).  Damping of the SDOF is typically expressed in terms of a "Q" (quality factor).  Common selections for Q 
+are Q=50 that represents 1 percent critical damping; a Q =10 that represents 5 percent critical damping; and a Q=5 
+that represents 10 percent critical damping of the SDOF.  For processing of shock response data, the absolute 
+acceleration maximax SRS has become the primary analysis descriptor.  In this description of the shock, the maximax 
+acceleration values are plotted on the ordinate with the undamped natural frequency of the base input to the SDOF 
+system plotted along the abscissa.  The frequency range over which the SRS is computed, (i.e., natural frequencies of 
+the SDOF system filters) as a minimum, includes the data signal conditioning bandwidth, but should also extend below 
+and above this bandwidth.  In general, the "SRS Natural Frequency Bandwidth" extends from an octave below the 
+lowest frequency of interest, up to a frequency at which the "flat" portion of the SRS spectrum has been reached (that 
+may require going an octave or more above the upper signal conditioning bandwidth).  This latter SRS upper frequency 
+maxSRSf  requirement helps ensure no high frequency content in the spectrum is neglected, and is independent of the 
+data bandwidth upper frequency,maxf .  As a minimum, this SRS upper frequency should exceedmaxf by at least ten 
+percent, i.e., max1.1f .  The lowest frequency of interest is determined by the frequency response characteristics of the 
+mounted materiel under test.  Define 1f as the first mounted natural frequency of the materiel (by definition, 1f will 
+be less than or equal to the first natural frequency of a materiel component such as a circuit board) and, for laboratory 
+testing purposes, define the lowest frequency of interest as min 1 2<ff , (i.e., minf  is at least one octave below 1f ). 
+minSRSf can then be taken as minf .  The maximax SRS is to be computed over the time range eT and over the frequency 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 8
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-8 
+ 
+range from minf  to max max1.1!SRSff .  From paragraph 1.1 above, the maxf relationship to AAf  is defined, however 
+for SRS computation, if max10<s SRSFf  the time history must be re-sampled to max10!r SRSFs f .  The SRS frequency 
+spacing in > @min max,1.1ff is left to the discretion of the analyst, but should not be coarser that one-twelfth octave and, 
+in general, of a proportional band spacing as opposed to a fixed band spacing (proportional band spacing is more in 
+tune with the materiel modal frequency spacing, and results in fewer natural frequencies for processing). 
+A more complete description of the shock (potentially more useful for shock damage assessment) can be obtained by 
+determining the maximax pseudo-velocity response spectrum.  The maximax pseudo-velocity may be plotted on log-
+log paper with the abscissa as SDOF natural frequency, and the ordinate as pseudo-velocity in units of velocity.  
+Alternatively, a more complete description of the shock (potentially more useful for shock damage assessment) can 
+be obtained by determining the maximax pseudo-velocity response spectrum, and plotting this on four-coordinate 
+paper where, in pairs of orthogonal axes, the maximax pseudo-velocity response spectrum is represented by the 
+ordinate, with the undamped natural frequency being the abscissa, and the maximax absolute acceleration along with 
+maximax pseudo-displacement plotted in a pair of orthogonal axes, all plots having the same abscissa (SDOF natural 
+frequency).  This form of a pseudo-velocity SRS plot, as seen in Figure 516.8A-4, is widely accepted in Civil 
+Engineering earthquake ground motion specifications, but historically has not been as common for mechanical shock 
+display or specification. 
+ 
+ 
+Figure 516.8A-4.  Maximax pseudo-velocity SRS estimates for shock and noise floor segments. 
+The maximax pseudo-velocity at a particular SDOF undamped natural frequency is thought to be more representative 
+of the damage potential for a shock since it correlates with stress and strain in the elements of a single degree of 
+freedom system (paragraph 7.1, references e and f).  In the laboratory testing to meet a given specification with 
+undesignated Q, use a Q value of 10 and a second Q value of 50 for comparison in the processing (see Figure 516.8A-
+4).  Using two Q values, a damped value and a value corresponding to light damping provides an analyst with 
+information on the potential spread of maximum materiel response.  Recommend the maximax absolute acceleration 
+SRS be the primary method of display for the shock, with the maximax pseudo-velocity SRS the secondary method 
+100
+101
+102
+103
+10410-2
+10-1
+100
+101
+102
+103
+Natural Frequency (Hz)
+Pseudo velocity (in/sec)
+10 g
+1 g
+0.1 g
+0.01 g
+0.001 g
+1000000 g
+100000 g
+10000 g
+1000 g
+100 g
+100 in
+10 in
+1 in
+0.1 in
+0.01 in
+0.001 in
+0.0001 in
+1e-005 in
+1e-006 in
+1e-007 in
+ 
+ 
+Pre(50)
+Pst(50)
+Shk(50)
+Shk(10)
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 9
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-9 
+ 
+of display.  This is useful in cases in which it is desirable to be able to correlate damage of simple systems with the 
+shock.  Two additional recommendations related to the validity of the measurement are as follows: 
+ a. A pre-shock SRS of the measurement system noise floor over interval preT should be computed 
+along with the return to noise floor intervalpostT , i.e., post-shock noise floor, and displayed on the same plot.  These 
+noise SRSs help to confirm the overall validity of the measurement if the "Pre" and "Post" times allow adequate 
+accuracy for the SRS estimates, i.e., SRS estimates over very short time segments may not provide representative 
+maximax SRS amplitudes at low natural frequencies.  These SRS estimates should be computed at the Q=50 damping 
+value (see Figure 516.8A-4).  Refer to Annex B, paragraph 3 for additional guidance on establishing criteria for 
+defining the noise floor. 
+ b. For the shock segment, both the maximum positive and maximum negative acceleration and pseudo-
+velocity SRS estimates should be plotted for a minimum Q value of 10 over the frequency range for which the shock 
+SRS values are displayed (see Figure 516.8A-5).  The positive and negative SRS estimates should be very similar in 
+nature as discussed in paragraph 1.4.2 and illustrated through example in Figures 516.8A-5&6.  The low Q value 
+should be able to detect acceleration time history anomalies similar to the time history integration.  If positive and 
+negative SRS maximax values are disparate, this could be an indicator of potential measurement system signal 
+conditioning problems. 
+ 
+ 
+Figure 516.8A-5.  Shock maximum and minimum pseudo-velocity SRS estimates. 
+ 
+100
+101
+102
+103
+10410-2
+10-1
+100
+101
+102
+103
+Natural Frequency (Hz)
+Pseudo velocity (in/sec)
+10 g
+1 g
+0.1 g
+0.01 g
+0.001 g
+1000000 g
+100000 g
+10000 g
+1000 g
+100 g
+100 in
+10 in
+1 in
+0.1 in
+0.01 in
+0.001 in
+0.0001 in
+1e-005 in
+1e-006 in
+1e-007 in
+ 
+ 
+Shk(10)pos
+Shk(10)neg
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 10
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-10 
+ 
+ 
+Figure 516.8A-6.  Shock maximum and minimum acceleration SRS estimates. 
+1.4.2 Processing Example 
+For the shock time history displayed in Figure 516.8A-3, the sample rate was 51200 samples per second.  The 
+bandwidth of the data was from DC to 6000 Hz.  The bandwidth of interest was from 10 Hz to 6000 Hz.  The time 
+history was re-sampled to 102,400 Hz to ensure a reasonable SRS computation thru 10 KHz as discussed in paragraph 
+1.4.1. The SRS estimates are actually plotted to 50 KHz to illustrate convergence at the low and high frequency 
+extremes.  Since even the slightest of bias error influences velocity estimates computed from acceleration data, it is 
+recommended that minor DC bias should be corrected as required prior to performing pseudo velocity calculations (a 
+severe bias error in the acceleration time may indicate more serious issues such as amplifier and/or transducer 
+saturation leading to data validity concerns).   Quality factors of 10 and 50 were used for computation of the 
+acceleration and pseudo-velocity maximax SRS estimates except where noted.  Except where noted, the computations 
+were made with the standard ramp-invariant filter set.  The abscissa of the plots is the undamped natural frequency of 
+the SDOF system at a one-twelfth-octave band spacing. 
+Figure 516.8A-7 contrasts the shock maximax acceleration SRS for the Q values of 10 and 50, and for both 
+measurement system noise floor and post-shock noise floor for a Q of 50.  Figure 516.8A-4 provides the related 
+information for the maximax pseudo-velocity SRS estimates.  As expected, the shock is substantially greater than 
+either noise floor SRS estimates.  Ideally, the noise floor SRS should be 12dB or more below the acceleration SRS of 
+the shock event across the frequency range of interest. 
+100
+101
+102
+103
+10410-1
+100
+101
+102
+103
+Natural Freqency (Hz)
+Amplitude (G)
+ 
+ 
+Shk(10)pos
+Shk(10)neg
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 11
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-11 
+ 
+ 
+Figure 516.8A-7.  Maximax acceleration SRS estimates for shock and noise floor segments. 
+As a time history validity check, Figure 516.8A-5 and Figure 516.8A-6 provides the positive and negative SRS 
+estimates.  It is noted that in these two figures neither the positive nor negative SRS value dominates the other; that 
+would imply the time history information is valid. 
+1.5 Frequency Domain Identification Energy Spectral Density (ESD) 
+The ESD estimate is a properly scaled squared magnitude of the Fourier Transform of the total shock.  Its counterpart, 
+the Fourier Spectra (FS) is, in effect, the square root of the ESD, and may be useful for display but will not be discussed 
+here.  The importance of the ESD estimate is its properties relative to input/output system computations.  That is for 
+two acceleration measurements related as input and output, either (1) an estimate of the transfer function 
+(magnitude/phase) between the input and output is possible, or (2) a transmissibility estimate (magnitude alone) can 
+be determined by ratioing the output ESD over the input ESD.  Further details and illustration of ESD estimates are 
+provided in Annex B. 
+1.6 Single Event / Multiple Channel Measurement Processing Guidelines 
+When multiple measurements are made for a single configuration, generally pre-processing should proceed as if 
+multiple channel analysis is to be performed.  In particular, the pre-shock noise floor, the shock event, and the post-
+shock noise floor should be of the same duration, and this duration for the shock event should be determined based 
+upon the "longest" duration measurement.  Since SRS and ESD processing are generally insensitive to differences in 
+the duration of significant energy content, such selection will allow multi-channel processing.  It is imperative that for 
+cross-energy spectral density estimates and energy transfer function estimates, the pre-processing, e.g., event selection 
+durations, filtering, etc., on all measurement channels be the same.  Pre-processing across multiple measurement 
+channels involving integration of acceleration to determine velocity needs to correspond to the physics of the 
+configuration.  For high signal-to-noise ratios, useful information can be obtained from cross-spectral and transfer 
+function estimates even though random error is high. 
+1.7 Measurement Probabilistic / Statistical Summary 
+Recommend that, whenever possible, two or more equivalently processed response measurements or test estimates be 
+combined in some statistical manner for summary.  This summary then can be used for test specification purposes to 
+provide a level of confidence that the important information in the measurement or test has been captured.  Paragraph 
+100
+101
+102
+103
+10410-2
+10-1
+100
+101
+102
+103
+Natural Freqency (Hz)
+Amplitude (G)
+ 
+ 
+Pre(50)
+Pst(50)
+Shk(50)
+Shk(10)
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 12
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX A 
+ 
+516.8A-12 
+ 
+7.1, reference b, discusses some options in statistically summarizing processed results from a series of measurements 
+or tests.  The best summary option is generally dependent on the size of sample.  Processed results from the SRS or 
+ESD are typically logarithmically transformed to provide estimates that tend to be more normally distributed, e.g., 
+estimates in dB.  This transformation is important since often very few estimates are available from a test series, and 
+the probability distribution of the untransformed estimates cannot be assumed to be normally distributed.  In virtually 
+all cases, combination of processed results will fall under the category of small sample statistics, and need to be 
+considered with care with other parametric or less powerful nonparametric methods of statistical analysis.  Annex C 
+addresses the appropriate techniques for the statistical combination of processed test results as a function of the size 
+of the sample and provides an example. 
+1.8. Other Processing 
+Other descriptive processes that tend to decompose the shock into component parts, e.g., product model, time domain 
+moments (TDM), wavelets, SRS modal and power energy methods (PEM), etc., may be useful, but details of such 
+descriptive processes are beyond the scope of this document, and generally fall in the area of analytical modeling.  
+TDM and PEM show promise of being able to characterize and compare individual shocks among sets of similar 
+shock time traces and perhaps provide insight into cause of materiel failure from shock.  TDM (paragraph 7.1, 
+reference k) assessment provides for characterization of the "form" of measured response with respect to both time 
+and frequency.  PEM (paragraph 7.1, reference l) attempts to estimate the energy absorbed within a simple modal 
+structure of the materiel when the materiel's base attachment is the source of the shock input (or power input) to the 
+materiel.  PEM seems most useful for power comparison among similar measurements for shock, and has units 
+(force*velocity) that relate to damage potential when applied to base motion relative to mass motion. 
+ 
+ 
+ 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 13
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-1 
+METHOD 516.8, ANNEX B 
+GUIDELINES FOR ADDITIONAL SHOCK TIME HISTORY VALIDATION AND PROCESSING 
+ 
+1.  INTRODUCTION. 
+This Annex provides additional guidelines for shock time history assessment including validation, i.e., to detect any 
+measurement system anomalies that would invalidate the measurement.  For massive field shock measurement 
+programs where time and budget constraints do not allow validation of individual shocks, at least one shock time 
+history from each measurement channel needs to be individually validated, and careful examination of the time history 
+for each subsequent shock from the measurement channel be examined for gross anomalies.  Consistency relative to 
+the test specification for processed information is acceptable as long as any inconsistency is investigated under shock 
+time history validation.  For example, the Normal Tolerance Limit (Annex C) when properly applied should be used 
+only for collections of SRS estimates that have a similar shape; otherwise the variance is inflated beyond what might 
+exist for field measured data under repeated experimental measurements. 
+2.  COMPLEX SHOCKS. 
+This Method and this Annex are focused upon simple shocks such as in Figure 516.8-A1 (and repeated below as 
+Figure 516.8B-1).  Many shocks are not simple in nature.  Figure 516.8B-2 displays a complex shock.  The 
+phenomenon producing this shock would appear to have three "rebounds."  If it can be traced to a distinct phenomenon, 
+the last of the four shocks might be separated out as a simple shock from the other three.  A trained analyst and a clear 
+understanding of the shock producing phenomenon are needed to justify any such decomposition of this complex 
+shock.  It probably would not be possible to use SRS synthesis for laboratory test, leaving TWR as the only option for 
+laboratory testing.  Cases in which it would appear that several "simple shocks" are in series should rely upon a trained 
+analyst to identify individual "simple shocks" in concert with goals of the characterization, analysis, and specification.  
+Any decomposition of a series of shocks should be related to the phenomenon producing the shock.  For example, a 
+catapult shock represents a non-simple shock that could be specified as two independent simple shocks, separated in 
+time by approximately three seconds with an intervening transient vibration.  See Figure 516.8-11.  Gunfire Shock, 
+Method 519.8, presents information on a repeated shock, the repetition rate being the gun-firing rate.  The direct 
+replication method is preferred over the synthesis method when non-simple shocks are being considered. 
+Generally, this Method has no recommendations beyond the use of TWR for laboratory test specification and 
+laboratory testing for such complex shocks.  It is important to maintain the integrity of the complex shock to the extent 
+possible. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 14
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-2 
+0 0.5 1 1.5 2 2.5-100
+-80
+-60
+-40
+-20
+0
+20
+40
+60
+80
+100
+Time (sec)
+Acceleration (G)
+Mechanical Shock (6000 Hz BW)
+ 
+Figure 516.8B-1.  Shock time history with segment identification and  and eETT time intervals illustrated. 
+ 
+ 
+Figure 516.8B-2.  A complex shock. 
+Tpre Tpost 
+Te 
+TE 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 15
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-3 
+3.  ADDITIONAL SIMPLE SHOCK PROCESSING AND VALIDATION. 
+3.1 Introduction. 
+In Annex A paragraph 1.3 of this method, the simple shock time segment for the instrumentation noise floor, the shock 
+and the post shock noise floor are identified.  In addition eT and ET  are specified.  Since the SRS is the primary 
+analysis descriptor, both maximax acceleration and maximax pseudo-velocity estimates of the segments are displayed 
+and interpreted.  For verification purposes, the shock maximax positive and negative SRS estimates are displayed.  
+Comparability of these estimates showed no signs of the shock being invalid.  In this paragraph the following analysis 
+will be undertaken providing (1) additional analysis of the shock, and (2) additional information regarding the validity 
+of the shock.  In particular: 
+ a. The time history instantaneous root-mean-square. 
+ b. The shock velocity and displacement displayed. 
+ c. The time history ESD estimate displayed. 
+Annex A paragraphs 1.7-1.8 of this Method reference more advanced processing that is applicable to a single simple 
+shock or useful in summarizing the information in an ensemble of shocks.  No such advanced processing is provided 
+in this Method. 
+3.2 Instantaneous Root-Mean-Square (RMS). 
+The "instantaneous rms" provides useful information that may not be apparent from examining the amplitude time 
+history.  In order to establish shock time intervals for processing, it is useful to consider the "instantaneous rms" of a 
+measurement level.  For the measurement ()   0 ,≤≤at t T  the instantaneous rms level is defined over the same interval 
+as follows:  () ()2
+0 for 0 ,=t ≤ ≤irms atat tT  where "irms" stands for "instantaneous root-mean-square level".  It is 
+assumed that any DC offset in a digitized measurement signal, () ,at  has been removed prior to computing irmsa .  
+Figure 516.8B-3 displays the irms in absolute terms and in dB.  In the dB display, no negative values are displayed.  
+Observe that irmsa is computed point by point.  Therefore, pkA as referenced in paragraph 1.3 in Annex A of this 
+method, will be the maximum computedirmsa . 
+From the example of Figure 516.8B-3, it is clear that the "signal" approaches 40 dB, while the "noise floor" is on the 
+order of 3 dB, roughly a signal-to-noise ratio of 37 dB.  Relative to identifying the time of the beginning of the post-
+shock noise floor, PostT , it is a matter for an experienced analyst in concert with the objectives of the shock assessment.  
+Almost assuredly, post-shock instantaneous rms is greater than the pre -shock instantaneous rms, i.e. , 
+() ( ) Pr for !≤irms Post irms eaT at t T  since the measurement seldom returns to the measurement system noise floor levels 
+because of change of boundary conditions as a result of the shock.  If there is indication of periodic behavior in the 
+time trace for ,! PktT  the analyst must decide if analysis over this periodic "ringing" behavior is important for the 
+shock specification.  For SRS shock synthesis, it will be difficult to capture such periodic behavior and duplicate it in 
+testing.  For waveform replication, this periodic "ringing" behavior should be retained over a minimum of ten cycles 
+if possible.  For  establishing the end of the range of eT  for a simple "well-behaved," i.e., sharply decaying shocks, it 
+is recommended that  the analyst examine times t  at which ()  for !irms Pkat t T  is at least 20dB (preferably 40 dB) 
+below ()irms PkaT , and  based upon judgment, select the zero-crossing for defining the end of beginning of eT (or 
+beginning of PostT ).  Generally, criteria for defining and automatically determining PostT  are left to the discretion of 
+the analyst, and selection of PostT  is much more inconsequential in analysis than selection ofPreT .  An estimate of the 
+measurement system noise floor level will be useful in establishingPostT .  If arbitrary specification of ()irmsat levels is 
+not feasible, then a relatively robust way of specifying the end of a shock and the beginning of the post-shock noise 
+floor is to begin at the end of the measured data, T, and compute the mean rms signal level until a noticeable change 
+in level is apparent.  This can be accomplished by selecting an averaging time, e.g., ~5 percent of the estimated 
+duration of the shock, and computing a moving average of time history values in the measurement system noise floor 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 16
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-4 
+and post-shock noise floor, where the average is shifted at least ten times within an averaging time window and ideally 
+computing the average at each time point.  Usually, plotting these rms levels leads to simple identification ofPostT .  
+Specifying the normalized random error for the rms estimate can enhance this procedure. 
+ 
+Figure 516.8B-3.  Shock time history instantaneous root-mean-square. 
+This error is given by 12H =r BT   for B the bandwidth and T the averaging time.  A 95 percent confidence interval 
+is defined by () ()> @ˆˆ 12 12xr x xrσH σ σH−≤ ≤+ .  For 0.025H≈ , then > @ˆˆ0.95 1.05σσ σ≤≤xx x .  Estimating both 
+the measurement system noise floor and post-shock noise floor levels (standard deviations) for a specified normalized 
+random error, e.g., 0.025, computing the 95 percent confidence intervals and determining the degree of overlap of the 
+measurement system noise floor and post-shock noise floor confidence intervals can provide an analytical criterion for 
+specifying the ed of a shock.  Excessive noise that may not be Gaussian in form in the post-shock noise floor may be 
+an indication of a degraded instrumentation signal conditioning system as a result of the shock, e.g., broken 
+accelerometer sensing element, amplifier slew rate exceeded, etc.  In this case, the post-shock integrity of the 
+measurement system needs to be validated (see paragraph 4 below). 
+If such computation and subsequent displays are not available, the assessment for the end of the shock, and beginning 
+of the post-shock noise floor can be determined based on examination of a representative sample of the positive and 
+negative peaks in the time history (usually starting from the end of the measurement and avoiding single spurious 
+"noise spikes") without regard to sign.  In this case, the maximum peak (positive or negative) can be estimated in 
+absolute units, and then a -20 dB, -30 dB, and -40 dB level down from the validated peak Apk , estimated by
+()1020log−= pkyA A  for y the desired dB decrement, and A representing either a positive or negative peak. 
+Because of the need to balance the normalized random error with the normalized bias error to determine optimum 
+averaging times, it is not recommended that the instantaneous rms values be smoothed through short-time-averaging. 
+  
+40 
+30 
+20 
+10 
+0 
+Acceleration dB (ref=1grms) 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 17
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-5 
+3.3 Shock Velocity/Displacement Validation Criteria. 
+Two steps are necessary for examining an unprocessed acceleration time history for purposes of validation. 
+ a. The first step is to clearly define the bandwidth of the measurement time history.  The signal conditioning 
+configuration and the ESD estimate to be discussed in paragraph 3.4 (below) will be helpful.  The time history 
+bandwidth will determine if TWR is a laboratory test option. 
+ b. The second step relates to integration of the time history to see if the velocity and displacement make physical 
+sense.  Velocity can usually be determined from direct integration of the shock acceleration after the shock 
+has had its mean removed (velocity begins at zero and ends at zero), or has been high pass filtered to remove 
+any DC component and other very low frequency information.  Subsequent removal of the velocity mean or 
+DC information in the velocity allows integration of the velocity to get displacement.  As a minimum 
+requirement, shock acceleration time traces should be integrated to provide velocity, and the velocity should 
+have a clear physical interpretation, e.g., oscillatory behavior and near zero velocity at the "beginning" and 
+the "end" of the shock.  Velocity tends to be quite sensitive to sensor or signal conditioning anomalies that 
+invalidate measurements.  Integration of the velocity to obtain displacement should be considered an 
+extended requirement, and reasonable values for displacement should be apparent.  The form of velocity (or 
+displacement) with respect to oscillatory behavior needs to be examined for reasonableness.  That is, a form 
+of velocity that displays little oscillatory behavior should be suspect.  Figure 516.8B-4 displays velocity 
+computed via mean removal alone.  Figure 516.8B-5 displays the results of integrating velocity to arrive at 
+displacement.  For displacement, "DC" removal was performed on the velocity time history.  Examination 
+of both these plots, knowing the physical nature of the test, shows (1) reasonableness of peak amplitudes, 
+and range from positive to negative values, (2) distinct and substantial oscillatory behavior during the 
+"shock," and (3) characteristic pre- and post- shock noise floor behavior.  It would appear that the bandlimited 
+measurement does not have readily identifiable anomalies, and the acceleration time trace can be considered 
+valid for further processing that is designed to either support or refute this validation. 
+ 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 18
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-6 
+Figure 516.8B-4.  Measurement velocity via integration of mean (DC) removed acceleration. 
+ 
+Figure 516.8B-5.  Measurement displacement via integration of velocity after mean (DC) removal. 
+ 
+At this point in the analysis, if the velocity and displacement validation checks, particularly the velocity validation 
+check, do not seem to correspond with the physics of the test, a detailed investigation of the reason for this discrepancy 
+must be instigated.  For example, velocities that are not physically realizable call for such an investigation.  For one 
+of a kind and expensive tests, it may be possible to recover meaningful data based upon advanced processing 
+techniques. 
+3.4 ESD Estimate. 
+The ESD is a single block periodiogram sampled at a uniform set of frequencies distributed over the bandwidth of 
+interest, and displayed as a two-dimensional plot of amplitude units ( 2
+"units sec Hz"− ) versus frequency in Hz.  In 
+determining the estimate, the Fast Fourier Transform block size must include the entire shock above the measurement 
+system noise floor, interval eT , otherwise the low frequency components will be biased.  Selection of an analysis filter 
+bandwidth may require padding with zeros beyond the effective duration, eT .  Zero padding results in a frequency 
+interpolation of the ESD estimate.  Generally, a rectangular window will be assumed in the time domain, however, 
+other windows are permissible, e.g., Kaiser, as long as the analyst understands the effects of the window shape in the 
+frequency domain, since time domain multiplication results in frequency domain convolution.  The ESD description 
+is useful for comparing the distribution of energy within selected frequency bands among several shocks, provided 
+the analysis frequency bandwidth is the same, and it is realized that the estimates have approximately 100% 
+normalized random error.  Figure 516.8B-6 displays the ESD estimate for the shock time history in Figure 516.8B-1.  
+By either (1) averaging n adjacent ESD ordinates (keeping estimate bias a minimum), or (2) averaging n independent, 
+but statistically equivalent ESD estimates, the percentage of normalized random error can be decreased by a factor of 
+1 n .  Frequency averaging for periodiogram estimates is well defined in reference 6.1j.  ESD estimates for noise 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 19
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-7 
+floor segments tend not to be particularly useful for examining the validity of the measurement system because of the 
+nondescript behavior of the noise floor. 
+For validation purposes, the ESD estimate should display proper frequency domain characteristics.  In particular, the 
+DC region should be rolled-off if the DC time history component has been removed, and the maximum bandwidth 
+levels should be rolled-off if aliasing is not present.  If the maximum bandwidth levels show an increase, it is quite 
+possible that aliasing is present provided the time history has not been previously filtered.  An ESD estimate needs to 
+be computed on a high-passed time history that has been not bandlimited by digital filtering in any way. 
+ 
+ 
+Figure 516.8B-6.  Shock ESD estimate. 
+ 
+4.  SHOCK IDENTIFICATION AND ANOMALOUS MEASUREMENT BEHAVIOR. 
+In the course of examination of some 216 mechanical shocks from a single test series (reference paragraph 6.1.c) the 
+variation in time history form is substantial, and requires the judgment of an analyst for development of a specification 
+for which shock synthesis for an electrodynamic exciter might be appropriate.  Figures 516.8B-7 through 9 display 
+typical anomalous time histories related to signal conditioning or transducer problems.  The identification of the 
+problem is assumed, and generally based upon a visual examination of the time history. 
+ 
+ 
+ 
+ 
+ 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 20
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-8 
+ 
+ 
+ 
+Figure 516.8B-7.  Measurement input overdriving the signal conditioning with clipping. 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 21
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-9 
+ 
+Figure 516.8B-8.  Noisy or missing measurement signals. 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+PAGE 22
+================================================================================
+
+MIL-STD-810H 
+w/CHANGE 1 
+METHOD 516.8 ANNEX B 
+ 
+516.8B-10 
+ 
+Figure 516.8B-9.  Combination amplifier overdriving and noise. 
+ 
+Based on similar displays, all of these time histories must be rejected and the source of the problem identified before 
+continuing to make measurements.  Figure 516.8B-8 illustrates noise in the system that could be from a loose 
+connector or even a missing sensor.  Once again, measurement time histories of this form need to be rejected.  
+Measurement time histories with a few clearly identified noise "spikes" may often be "corrected" by a trained analyst 
+and used. 
+Finally, Figure 516.8B-9 illustrates a combination of amplifier over driving and noise corruption.  Once again, this 
+measurement must be rejected. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Source: http://assist.dla.mil -- Downloaded: 2024-03-29T20:32Z
+Check the source to verify that this is the current version before use.
+
+================================================================================
+END OF DOCUMENT
+================================================================================
+
+Source: MIL-STD-810H w/CHANGE 1, METHOD 516.8 ANNEX A and B
+Extracted: 2025-12-31
+Total Pages: 22
