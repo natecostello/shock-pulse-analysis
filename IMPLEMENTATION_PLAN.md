@@ -1170,6 +1170,57 @@ Before proceeding with implementation, the following interpretation questions fr
 
 ---
 
+### Phase 17: Code Review & Refactoring
+**Priority**: HIGH  
+**Estimated Duration**: 2-4 hours
+
+#### Rationale:
+After all core functionality is implemented, conduct a comprehensive review to ensure
+the package is lean, focused, and leverages existing libraries appropriately.
+
+#### Tasks:
+
+1. **Leverage scipy functionality**
+   - Replace `remove_dc_offset` linear detrending with `scipy.signal.detrend`
+   - Evaluate other custom implementations for scipy equivalents
+   - Remove redundant code that duplicates well-tested library functions
+
+2. **Scope Review - Filtering**
+   - Evaluate whether filtering functions belong in this package:
+     - `apply_highpass_filter` - likely out of scope
+     - `apply_bandpass_filter` - likely out of scope
+   - Package purpose: **feature extraction** from shock pulses per MIL-STD-810H
+   - Users likely have their own preprocessing pipelines
+   - Consider deprecating or moving to a separate "extras" module
+
+3. **API Simplification**
+   - Review public API for unnecessary complexity
+   - Ensure all exported functions directly support MIL-STD-810H analysis
+   - Consider removing utility functions that don't add significant value
+
+4. **Dependency Review**
+   - Verify all dependencies are necessary
+   - Remove unused imports
+   - Check for lighter alternatives where appropriate
+
+5. **Code Deduplication**
+   - Identify repeated patterns
+   - Extract common functionality
+   - Ensure DRY principles followed
+
+6. **Performance Review**
+   - Profile critical paths
+   - Optimize if necessary
+   - Document any performance trade-offs
+
+#### Expected Outcomes:
+- Leaner, more focused package
+- Better leverage of battle-tested scipy functions
+- Clearer scope aligned with MIL-STD-810H requirements
+- Improved maintainability
+
+---
+
 ## 5. Testing Strategy Details
 
 ### 5.1 Test Data Requirements
