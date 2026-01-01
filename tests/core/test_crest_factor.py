@@ -10,22 +10,57 @@ import numpy as np
 class TestComputeCrestFactor(unittest.TestCase):
     """Tests for compute_crest_factor function."""
 
-    def test_not_implemented(self):
-        """Test compute_crest_factor raises NotImplementedError."""
+    def test_sine_wave_crest_factor(self):
+        """Test crest factor of sine wave (should be sqrt(2) ≈ 1.414)."""
         from shock_pulse_analysis.core.crest_factor import compute_crest_factor
 
-        signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            compute_crest_factor(signal)
+        # Pure sine wave: peak = 1, RMS = 1/sqrt(2), CF = sqrt(2)
+        t = np.linspace(0, 2 * np.pi, 10000, endpoint=False)
+        signal = np.sin(t)
 
-    # TODO: Add tests when implemented
-    # def test_sine_wave_crest_factor(self):
-    #     """Test crest factor of sine wave (should be sqrt(2))."""
-    #     pass
-    #
-    # def test_windowed_crest_factor(self):
-    #     """Test windowed crest factor computation."""
-    #     pass
+        cf = compute_crest_factor(signal)
+
+        self.assertAlmostEqual(cf, np.sqrt(2), delta=0.01)
+
+    def test_square_wave_crest_factor(self):
+        """Test crest factor of square wave (should be 1.0)."""
+        from shock_pulse_analysis.core.crest_factor import compute_crest_factor
+
+        # Square wave: peak = 1, RMS = 1, CF = 1
+        signal = np.ones(1000)
+        signal[::2] = -1  # Alternating +1, -1
+
+        cf = compute_crest_factor(signal)
+
+        self.assertAlmostEqual(cf, 1.0, delta=0.01)
+
+    def test_windowed_crest_factor(self):
+        """Test windowed crest factor returns array."""
+        from shock_pulse_analysis.core.crest_factor import compute_crest_factor
+
+        signal = np.random.randn(10000)
+        window_size = 1000
+
+        cf_array = compute_crest_factor(signal, window_size=window_size)
+
+        # Should return array with 10 values (10000 / 1000)
+        self.assertEqual(len(cf_array), 10)
+        self.assertTrue(np.all(cf_array > 0))
+
+    def test_empty_signal_raises(self):
+        """Test empty signal raises ValueError."""
+        from shock_pulse_analysis.core.crest_factor import compute_crest_factor
+
+        with self.assertRaises(ValueError):
+            compute_crest_factor(np.array([]))
+
+    def test_zero_rms_raises(self):
+        """Test signal with zero RMS raises ValueError."""
+        from shock_pulse_analysis.core.crest_factor import compute_crest_factor
+
+        # All zeros has RMS = 0
+        with self.assertRaises(ValueError):
+            compute_crest_factor(np.zeros(100))
 
 
 class TestComputeMaximumCrestFactor(unittest.TestCase):
