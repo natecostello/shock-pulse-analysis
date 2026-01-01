@@ -23,7 +23,7 @@ Functions:
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import numpy.typing as npt
@@ -65,13 +65,87 @@ def validate_signal_properties(
     Returns:
         ValidationResult with pass/fail status and details.
 
+    Raises:
+        ValueError: If signal is empty.
+
     Example:
         >>> result = validate_signal_properties(accel, fs)
         >>> if not result.passed:
         ...     print(f"Validation failed: {result.message}")
     """
-    # TODO: Implement signal property validation
-    raise NotImplementedError("Signal property validation not yet implemented")
+    # Check for empty signal
+    if len(signal) == 0:
+        raise ValueError("Signal is empty. Cannot validate empty signal.")
+
+    details: Dict[str, Any] = {}
+    issues: List[str] = []
+
+    # Check for NaN values
+    has_nan = bool(np.any(np.isnan(signal)))
+    details["has_nan"] = has_nan
+    if has_nan:
+        nan_count = int(np.sum(np.isnan(signal)))
+        details["nan_count"] = nan_count
+        issues.append(f"Signal contains {nan_count} NaN value(s)")
+
+    # Check for Inf values
+    has_inf = bool(np.any(np.isinf(signal)))
+    details["has_inf"] = has_inf
+    if has_inf:
+        inf_count = int(np.sum(np.isinf(signal)))
+        details["inf_count"] = inf_count
+        issues.append(f"Signal contains {inf_count} Inf value(s)")
+
+    # Check for clipping (repeated max/min values)
+    # A signal is considered clipped if max or min value occurs more than
+    # a threshold percentage of samples
+    clipping_threshold = 0.01  # 1% of samples
+    if len(signal) > 10 and not has_nan and not has_inf:
+        max_val = np.max(signal)
+        min_val = np.min(signal)
+        max_count = int(np.sum(signal == max_val))
+        min_count = int(np.sum(signal == min_val))
+        total_samples = len(signal)
+
+        # Clipping detected if many samples at exact max or min
+        has_clipping = (max_count / total_samples > clipping_threshold) or (
+            min_count / total_samples > clipping_threshold
+        )
+        details["has_clipping"] = has_clipping
+        details["max_value"] = float(max_val)
+        details["min_value"] = float(min_val)
+        details["max_count"] = max_count
+        details["min_count"] = min_count
+        if has_clipping:
+            issues.append(
+                f"Signal appears clipped: max={max_val:.4f} ({max_count} samples), "
+                f"min={min_val:.4f} ({min_count} samples)"
+            )
+    else:
+        details["has_clipping"] = False
+
+    # Check sample rate adequacy (>= 2.5 * max_freq per MIL-STD)
+    required_sample_rate = 2.5 * max_freq
+    sample_rate_adequate = sample_rate >= required_sample_rate
+    details["sample_rate_adequate"] = sample_rate_adequate
+    details["sample_rate"] = sample_rate
+    details["required_sample_rate"] = required_sample_rate
+    details["max_freq"] = max_freq
+    if not sample_rate_adequate:
+        issues.append(
+            f"Sample rate {sample_rate:.1f} Hz is inadequate for max_freq "
+            f"{max_freq:.1f} Hz (need >= {required_sample_rate:.1f} Hz)"
+        )
+
+    # Determine overall pass/fail
+    passed = len(issues) == 0
+
+    if passed:
+        message = "Signal properties validation passed"
+    else:
+        message = "; ".join(issues)
+
+    return ValidationResult(passed=passed, message=message, details=details)
 
 
 def validate_velocity_integration(
