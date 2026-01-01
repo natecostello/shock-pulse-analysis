@@ -119,8 +119,15 @@ def compute_irms_db(
         >>> irms_db = compute_irms_db(irms, reference=1.0)  # ref=1 grms
         >>> print(f"Signal: {np.max(irms_db):.1f} dB, Noise: {np.min(irms_db):.1f} dB")
     """
-    # TODO: Implement dB conversion
-    raise NotImplementedError("IRMS dB conversion not yet implemented")
+    # Clip small values to avoid -inf in log
+    # Use a small floor relative to reference
+    min_value = reference * 1e-10
+    irms_clipped = np.maximum(irms_signal, min_value)
+
+    # Convert to dB: 20 * log10(value / reference)
+    irms_db = 20.0 * np.log10(irms_clipped / reference)
+
+    return irms_db
 
 
 def identify_shock_region_from_irms(
