@@ -348,5 +348,72 @@ class TestFindZeroCrossings(unittest.TestCase):
             find_zero_crossings(signal)
 
 
+class TestComputeMovingAverage(unittest.TestCase):
+    """Tests for compute_moving_average function."""
+
+    def test_reduces_noise_variance(self):
+        """Test that moving average reduces signal variance."""
+        from shock_pulse_analysis.utils.signal_processing import compute_moving_average
+
+        np.random.seed(42)
+        noise = np.random.randn(1000)
+
+        smoothed = compute_moving_average(noise, window_size=10)
+
+        # Variance should be reduced
+        self.assertLess(np.var(smoothed), np.var(noise))
+
+    def test_preserves_constant_signal(self):
+        """Test that constant signal is unchanged."""
+        from shock_pulse_analysis.utils.signal_processing import compute_moving_average
+
+        signal = np.ones(100) * 5.0
+
+        smoothed = compute_moving_average(signal, window_size=10)
+
+        np.testing.assert_array_almost_equal(smoothed, signal)
+
+    def test_output_same_length(self):
+        """Test that output has same length as input."""
+        from shock_pulse_analysis.utils.signal_processing import compute_moving_average
+
+        signal = np.random.randn(100)
+
+        smoothed = compute_moving_average(signal, window_size=10)
+
+        self.assertEqual(len(smoothed), len(signal))
+
+    def test_window_size_one_returns_original(self):
+        """Test that window_size=1 returns original signal."""
+        from shock_pulse_analysis.utils.signal_processing import compute_moving_average
+
+        signal = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+
+        smoothed = compute_moving_average(signal, window_size=1)
+
+        np.testing.assert_array_almost_equal(smoothed, signal)
+
+    def test_empty_signal_raises_error(self):
+        """Test that empty signal raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import compute_moving_average
+
+        signal = np.array([])
+
+        with self.assertRaises(ValueError):
+            compute_moving_average(signal, window_size=5)
+
+    def test_invalid_window_size_raises_error(self):
+        """Test that invalid window size raises error."""
+        from shock_pulse_analysis.utils.signal_processing import compute_moving_average
+
+        signal = np.random.randn(100)
+
+        with self.assertRaises(ValueError):
+            compute_moving_average(signal, window_size=0)
+
+        with self.assertRaises(ValueError):
+            compute_moving_average(signal, window_size=-5)
+
+
 if __name__ == "__main__":
     unittest.main()
