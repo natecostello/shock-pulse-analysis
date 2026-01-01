@@ -124,8 +124,23 @@ def compute_maximum_crest_factor(
         >>> print(f"Maximum crest factor: {max_cf:.2f}")
         >>> print(f"CF range: {all_cf.min():.2f} to {all_cf.max():.2f}")
     """
-    # TODO: Implement maximum crest factor computation
-    raise NotImplementedError("Maximum crest factor computation not yet implemented")
+    # Calculate window size for each interval
+    samples_per_interval = int(len(signal) / num_intervals)
+
+    if samples_per_interval == 0:
+        raise ValueError("Signal too short for specified number of intervals")
+
+    # Compute CF for each interval using compute_crest_factor
+    cf_array = compute_crest_factor(signal, window_size=samples_per_interval)
+
+    # Ensure we have an array (not a float)
+    if isinstance(cf_array, float):
+        cf_array = np.array([cf_array])
+
+    # Find maximum CF
+    max_cf = float(np.max(cf_array))
+
+    return max_cf, cf_array
 
 
 def compute_energy_threshold(
