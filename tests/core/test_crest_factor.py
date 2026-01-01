@@ -121,21 +121,43 @@ class TestComputeMaximumCrestFactor(unittest.TestCase):
 class TestComputeEnergyThreshold(unittest.TestCase):
     """Tests for compute_energy_threshold function."""
 
-    def test_not_implemented(self):
-        """Test compute_energy_threshold raises NotImplementedError."""
+    def test_threshold_calculation(self):
+        """Test threshold equals peak/cf."""
         from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
 
-        with self.assertRaises(NotImplementedError):
-            compute_energy_threshold(peak_amplitude=100.0, crest_factor=5.0)
+        # From MIL-STD example: A_pk = 98.17 G, CF = 5 -> threshold ≈ 19.63 G
+        threshold = compute_energy_threshold(peak_amplitude=98.17, crest_factor=5.0)
 
-    # TODO: Add tests when implemented
-    # def test_threshold_calculation(self):
-    #     """Test threshold equals peak/cf."""
-    #     pass
-    #
-    # def test_invalid_peak_raises(self):
-    #     """Test that non-positive peak raises ValueError."""
-    #     pass
+        self.assertAlmostEqual(threshold, 19.634, places=2)
+
+    def test_default_crest_factor_3(self):
+        """Test default CF = 3 (historical one-third peak criterion)."""
+        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+
+        threshold = compute_energy_threshold(peak_amplitude=100.0)
+
+        # 100 / 3 = 33.33...
+        self.assertAlmostEqual(threshold, 100.0 / 3.0, places=5)
+
+    def test_invalid_peak_raises(self):
+        """Test non-positive peak raises ValueError."""
+        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+
+        with self.assertRaises(ValueError):
+            compute_energy_threshold(peak_amplitude=0.0)
+
+        with self.assertRaises(ValueError):
+            compute_energy_threshold(peak_amplitude=-10.0)
+
+    def test_invalid_cf_raises(self):
+        """Test non-positive CF raises ValueError."""
+        from shock_pulse_analysis.core.crest_factor import compute_energy_threshold
+
+        with self.assertRaises(ValueError):
+            compute_energy_threshold(peak_amplitude=100.0, crest_factor=0.0)
+
+        with self.assertRaises(ValueError):
+            compute_energy_threshold(peak_amplitude=100.0, crest_factor=-1.0)
 
 
 if __name__ == "__main__":
