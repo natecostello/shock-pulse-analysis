@@ -41,11 +41,38 @@ def remove_dc_offset(
     Returns:
         Signal with DC offset removed.
 
+    Raises:
+        ValueError: If signal is empty or method is invalid.
+
     Example:
         >>> signal_no_dc = remove_dc_offset(acceleration, method='mean')
     """
-    # TODO: Implement DC offset removal
-    raise NotImplementedError("DC offset removal not yet implemented")
+    if len(signal) == 0:
+        raise ValueError("Signal is empty. Cannot remove DC offset.")
+
+    valid_methods = ["mean", "median", "linear"]
+    if method not in valid_methods:
+        raise ValueError(
+            f"Invalid method '{method}'. Must be one of {valid_methods}."
+        )
+
+    if method == "mean":
+        return signal - np.mean(signal)
+    elif method == "median":
+        return signal - np.median(signal)
+    else:  # linear
+        # Remove linear trend using least squares fit
+        n = len(signal)
+        x = np.arange(n)
+        # Compute linear fit coefficients
+        x_mean = np.mean(x)
+        signal_mean = np.mean(signal)
+        slope = np.sum((x - x_mean) * (signal - signal_mean)) / np.sum(
+            (x - x_mean) ** 2
+        )
+        intercept = signal_mean - slope * x_mean
+        trend = slope * x + intercept
+        return signal - trend
 
 
 def integrate_signal(
