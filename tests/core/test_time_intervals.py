@@ -165,20 +165,153 @@ class TestIdentifyTPre(unittest.TestCase):
 class TestIdentifyTE(unittest.TestCase):
     """Tests for identify_t_e function."""
 
-    def test_not_implemented(self):
-        """Test identify_t_e raises NotImplementedError."""
+    def test_shock_duration_with_clear_termination(self):
+        """Test T_e detection with clear shock termination.
+
+        Signal: shock that decays to below threshold after ~0.05s.
+        """
         from shock_pulse_analysis.core.time_intervals import identify_t_e
 
-        signal = np.random.randn(10000)
-        with self.assertRaises(NotImplementedError):
-            identify_t_e(
-                signal,
-                sample_rate=102400,
-                t_pre_idx=1000,
-                noise_floor_level=0.01,
-            )
+        sample_rate = 10000  # 10 kHz
+        noise_std = 0.01
 
-    # TODO: Add tests when implemented
+        # Create shock signal with exponential decay
+        # Duration ~500 samples = 0.05s at 10kHz
+        t_shock = np.linspace(0, 0.1, 1000)
+        shock = 50 * np.exp(-t_shock * 50) * np.sin(2 * np.pi * 100 * t_shock)
+
+        # Add post-shock noise
+        post_shock = np.random.randn(5000) * noise_std
+
+        signal = np.concatenate([shock, post_shock])
+
+        t_e, end_idx = identify_t_e(
+            signal, sample_rate, t_pre_idx=0, noise_floor_level=noise_std
+        )
+
+        # Shock should terminate somewhere in the decaying region
+        # With -20dB decay from peak, should be ~0.05-0.1s
+        self.assertGreater(t_e, 0.01)
+        self.assertLess(t_e, 0.2)
+        # End index should be between start and middle of signal
+        self.assertGreater(end_idx, 100)
+        self.assertLess(end_idx, 3000)
+
+    def test_decay_db_parameter(self):
+        """Test that decay_db parameter affects termination detection.
+
+        Lower decay_db (e.g., -40dB) should give longer T_e than -20dB.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        noise_std = 0.01
+
+        # Create shock with slow decay
+        t = np.linspace(0, 0.5, 5000)
+        shock = 50 * np.exp(-t * 20) * np.sin(2 * np.pi * 50 * t)
+        post_shock = np.random.randn(5000) * noise_std
+
+        signal = np.concatenate([shock, post_shock])
+
+        # -20 dB termination (factor of 0.1)
+        t_e_20db, idx_20db = identify_t_e(
+            signal, sample_rate, t_pre_idx=0,
+            noise_floor_level=noise_std, decay_db=-20.0
+        )
+
+        # -40 dB termination (factor of 0.01)
+        t_e_40db, idx_40db = identify_t_e(
+            signal, sample_rate, t_pre_idx=0,
+            noise_floor_level=noise_std, decay_db=-40.0
+        )
+
+        # -40dB should give longer duration than -20dB
+        self.assertGreater(t_e_40db, t_e_20db)
+        self.assertGreater(idx_40db, idx_20db)
+
+    def test_uses_irms_for_termination(self):
+        """Test that termination is based on instantaneous RMS decay.
+
+        Per MIL-STD: Termination where irms decays to specified dB below peak.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        noise_std = 0.001
+
+        # Create shock: peak of 100, decays exponentially
+        t = np.linspace(0, 0.3, 3000)
+        peak_amp = 100
+        shock = peak_amp * np.exp(-t * 30) * np.sin(2 * np.pi * 100 * t)
+        post = np.random.randn(3000) * noise_std
+
+        signal = np.concatenate([shock, post])
+
+        t_e, end_idx = identify_t_e(
+            signal, sample_rate, t_pre_idx=0,
+            noise_floor_level=noise_std, decay_db=-20.0
+        )
+
+        # -20dB means 10% of peak amplitude
+        # The irms at termination should be around 10 (100 * 0.1)
+        irms_at_termination = np.abs(signal[end_idx])
+        expected_threshold = peak_amp * 10 ** (-20 / 20)  # 10
+
+        # Check that termination is in the right ballpark
+        # Allow some tolerance since we're looking for last crossing
+        self.assertLess(irms_at_termination, expected_threshold * 2)
+
+    def test_respects_t_pre_idx(self):
+        """Test that T_e calculation starts from t_pre_idx."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        noise_std = 0.01
+
+        # Pre-shock noise
+        pre_shock = np.random.randn(1000) * noise_std
+        # Shock
+        t = np.linspace(0, 0.2, 2000)
+        shock = 50 * np.exp(-t * 30) * np.sin(2 * np.pi * 100 * t)
+        # Post-shock
+        post = np.random.randn(2000) * noise_std
+
+        signal = np.concatenate([pre_shock, shock, post])
+
+        t_e, end_idx = identify_t_e(
+            signal, sample_rate, t_pre_idx=1000,
+            noise_floor_level=noise_std
+        )
+
+        # T_e should be duration from index 1000 to termination
+        # End index should be > t_pre_idx
+        self.assertGreater(end_idx, 1000)
+        # T_e in seconds should match (end_idx - t_pre_idx) / sample_rate
+        expected_t_e = (end_idx - 1000) / sample_rate
+        self.assertAlmostEqual(t_e, expected_t_e, places=6)
+
+    def test_handles_signal_that_never_decays_to_threshold(self):
+        """Test handling when signal doesn't decay to threshold level.
+
+        Should return termination at end of signal or reasonable estimate.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_e
+
+        sample_rate = 10000
+        noise_std = 0.01
+
+        # Shock that remains high throughout
+        shock = np.sin(np.linspace(0, 20 * np.pi, 2000)) * 50
+
+        t_e, end_idx = identify_t_e(
+            shock, sample_rate, t_pre_idx=0,
+            noise_floor_level=noise_std
+        )
+
+        # Should return the full signal length or handle gracefully
+        self.assertGreater(t_e, 0)
+        self.assertGreater(end_idx, 0)
 
 
 class TestIdentifyTEInterval(unittest.TestCase):
