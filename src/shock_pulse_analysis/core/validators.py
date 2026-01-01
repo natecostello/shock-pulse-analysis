@@ -282,12 +282,71 @@ def validate_displacement_integration(
     Returns:
         Tuple of (ValidationResult, displacement_array).
 
+    Raises:
+        ValueError: If velocity array is empty.
+
     Example:
         >>> result, disp = validate_displacement_integration(velocity, fs)
         >>> print(f"Max displacement: {np.max(np.abs(disp)):.4f}")
     """
-    # TODO: Implement displacement integration validation
-    raise NotImplementedError("Displacement integration validation not yet implemented")
+    # Check for empty signal
+    if len(velocity) == 0:
+        raise ValueError("Velocity array is empty. Cannot integrate.")
+
+    details: Dict[str, Any] = {}
+    issues: List[str] = []
+
+    # Optionally remove DC offset
+    if remove_dc:
+        vel_mean = float(np.mean(velocity))
+        vel_centered = velocity - vel_mean
+        details["dc_removed"] = True
+        details["dc_offset"] = vel_mean
+    else:
+        vel_centered = velocity
+        details["dc_removed"] = False
+
+    # Integrate velocity to displacement using trapezoidal rule
+    dt = 1.0 / sample_rate
+    displacement = np.cumsum(vel_centered) * dt
+
+    # Remove displacement DC offset
+    if remove_dc:
+        displacement = displacement - np.mean(displacement)
+
+    # Compute displacement statistics
+    peak_displacement = float(np.max(np.abs(displacement)))
+    details["peak_displacement"] = peak_displacement
+    details["displacement_range"] = float(np.max(displacement) - np.min(displacement))
+
+    # Check for oscillatory behavior (zero crossings)
+    zero_crossings = np.where(np.diff(np.signbit(displacement)))[0]
+    num_zero_crossings = len(zero_crossings)
+    details["num_zero_crossings"] = num_zero_crossings
+
+    # Oscillatory if there are at least a few zero crossings
+    min_crossings_for_oscillatory = 2
+    is_oscillatory = num_zero_crossings >= min_crossings_for_oscillatory
+    details["oscillatory"] = is_oscillatory
+
+    if not is_oscillatory:
+        issues.append(
+            f"Displacement is not oscillatory ({num_zero_crossings} zero crossings, "
+            f"need >= {min_crossings_for_oscillatory})"
+        )
+
+    # Determine overall pass/fail
+    passed = is_oscillatory and len(issues) == 0
+
+    if passed:
+        message = "Displacement integration validation passed"
+    else:
+        message = "; ".join(issues) if issues else "Displacement validation failed"
+
+    return (
+        ValidationResult(passed=passed, message=message, details=details),
+        displacement,
+    )
 
 
 def detect_signal_anomalies(
