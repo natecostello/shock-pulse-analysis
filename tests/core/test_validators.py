@@ -325,15 +325,92 @@ class TestValidateDisplacementIntegration(unittest.TestCase):
 class TestDetectSignalAnomalies(unittest.TestCase):
     """Tests for detect_signal_anomalies function."""
 
-    def test_not_implemented(self):
-        """Test detect_signal_anomalies raises NotImplementedError."""
+    def test_clean_signal_no_anomalies(self):
+        """Test that clean signal produces no anomalies."""
         from shock_pulse_analysis.core.validators import detect_signal_anomalies
 
-        signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            detect_signal_anomalies(signal, noise_floor_level=0.01)
+        # Create a clean signal with typical shock-like behavior
+        sample_rate = 10000.0
+        duration = 0.5
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
 
-    # TODO: Add tests when implemented
+        # Damped oscillation plus small noise
+        np.random.seed(42)
+        signal = 10 * np.sin(2 * np.pi * 50 * t) * np.exp(-10 * t)
+        signal += np.random.randn(n_samples) * 0.01
+
+        anomalies = detect_signal_anomalies(signal, noise_floor_level=0.01)
+
+        self.assertIsInstance(anomalies, list)
+        # Clean signal should have no anomalies (or only minor warnings)
+        errors = [a for a in anomalies if a["severity"] == "error"]
+        self.assertEqual(len(errors), 0)
+
+    def test_clipped_signal_detected(self):
+        """Test that clipping is detected as an anomaly."""
+        from shock_pulse_analysis.core.validators import detect_signal_anomalies
+
+        # Create a clipped signal
+        t = np.linspace(0, 1, 10000)
+        signal = 20 * np.sin(2 * np.pi * 10 * t)
+        signal = np.clip(signal, -10, 10)
+
+        anomalies = detect_signal_anomalies(signal, noise_floor_level=0.01)
+
+        # Should detect clipping
+        clipping_anomalies = [a for a in anomalies if a["type"] == "clipping"]
+        self.assertGreater(len(clipping_anomalies), 0)
+        self.assertEqual(clipping_anomalies[0]["severity"], "error")
+
+    def test_spurious_spike_detected(self):
+        """Test that spurious spikes are detected."""
+        from shock_pulse_analysis.core.validators import detect_signal_anomalies
+
+        # Create signal with a spurious spike
+        np.random.seed(42)
+        signal = np.random.randn(10000) * 0.1
+        # Add a large spike
+        signal[5000] = 100.0
+
+        anomalies = detect_signal_anomalies(signal, noise_floor_level=0.1)
+
+        # Should detect the spike
+        spike_anomalies = [a for a in anomalies if a["type"] == "spike"]
+        self.assertGreater(len(spike_anomalies), 0)
+
+    def test_missing_signal_detected(self):
+        """Test that missing signal (all zeros region) is detected."""
+        from shock_pulse_analysis.core.validators import detect_signal_anomalies
+
+        # Create signal with a region of zeros (dropout)
+        np.random.seed(42)
+        signal = np.random.randn(10000) * 1.0
+        # Zero out a section (simulating signal dropout)
+        signal[4000:6000] = 0.0
+
+        anomalies = detect_signal_anomalies(signal, noise_floor_level=0.1)
+
+        # Should detect missing signal
+        missing_anomalies = [a for a in anomalies if a["type"] == "missing"]
+        self.assertGreater(len(missing_anomalies), 0)
+
+    def test_anomaly_structure(self):
+        """Test that anomalies have correct structure."""
+        from shock_pulse_analysis.core.validators import detect_signal_anomalies
+
+        # Create signal with a spike to ensure at least one anomaly
+        signal = np.random.randn(1000) * 0.1
+        signal[500] = 50.0  # Spike
+
+        anomalies = detect_signal_anomalies(signal, noise_floor_level=0.1)
+
+        for anomaly in anomalies:
+            self.assertIn("type", anomaly)
+            self.assertIn("severity", anomaly)
+            self.assertIn("location", anomaly)
+            self.assertIn("description", anomaly)
+            self.assertIn(anomaly["severity"], ["warning", "error"])
 
 
 class TestValidateShockSimple(unittest.TestCase):
