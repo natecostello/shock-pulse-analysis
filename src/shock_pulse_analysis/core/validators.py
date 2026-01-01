@@ -377,8 +377,125 @@ def detect_signal_anomalies(
         >>> for a in anomalies:
         ...     print(f"{a['severity'].upper()}: {a['description']}")
     """
-    # TODO: Implement anomaly detection
-    raise NotImplementedError("Signal anomaly detection not yet implemented")
+    anomalies: List[Dict[str, Any]] = []
+
+    if len(signal) == 0:
+        return anomalies
+
+    # Detect clipping (repeated max/min values indicating saturation)
+    max_val = np.max(signal)
+    min_val = np.min(signal)
+
+    # Find indices where signal is at max or min
+    max_indices = np.where(signal == max_val)[0]
+    min_indices = np.where(signal == min_val)[0]
+
+    # Clipping threshold: more than 0.5% of samples at exact max/min
+    clipping_threshold = 0.005 * len(signal)
+
+    if len(max_indices) > clipping_threshold:
+        anomalies.append(
+            {
+                "type": "clipping",
+                "severity": "error",
+                "location": max_indices.tolist(),
+                "description": (
+                    f"Signal clipping detected at maximum ({max_val:.4f}): "
+                    f"{len(max_indices)} samples"
+                ),
+            }
+        )
+
+    if len(min_indices) > clipping_threshold:
+        anomalies.append(
+            {
+                "type": "clipping",
+                "severity": "error",
+                "location": min_indices.tolist(),
+                "description": (
+                    f"Signal clipping detected at minimum ({min_val:.4f}): "
+                    f"{len(min_indices)} samples"
+                ),
+            }
+        )
+
+    # Detect spurious spikes (single points far from local neighborhood)
+    # A spike is defined as a point > 10x the local RMS or > 50x noise floor
+    spike_threshold_factor = 50.0
+    spike_threshold = spike_threshold_factor * noise_floor_level
+
+    # Also use rolling statistics to detect local outliers
+    window_size = min(101, len(signal) // 10)
+    if window_size >= 3:
+        # Simple spike detection: points significantly above noise floor
+        signal_abs = np.abs(signal)
+        potential_spikes = np.where(signal_abs > spike_threshold)[0]
+
+        # For each potential spike, check if it's isolated (not part of shock)
+        # A spike is isolated if neighbors are much smaller
+        isolated_spikes = []
+        for idx in potential_spikes:
+            # Check neighbors (±5 samples)
+            neighbor_range = 5
+            start = max(0, idx - neighbor_range)
+            end = min(len(signal), idx + neighbor_range + 1)
+            neighbors = np.concatenate([signal[start:idx], signal[idx + 1 : end]])
+
+            if len(neighbors) > 0:
+                neighbor_max = np.max(np.abs(neighbors))
+                # Spike if current value is > 5x neighbors
+                if signal_abs[idx] > 5 * neighbor_max and neighbor_max < spike_threshold:
+                    isolated_spikes.append(idx)
+
+        if isolated_spikes:
+            anomalies.append(
+                {
+                    "type": "spike",
+                    "severity": "warning",
+                    "location": isolated_spikes,
+                    "description": (
+                        f"Spurious spike(s) detected at {len(isolated_spikes)} "
+                        f"location(s): indices {isolated_spikes[:5]}"
+                        + ("..." if len(isolated_spikes) > 5 else "")
+                    ),
+                }
+            )
+
+    # Detect missing signal (regions of zeros or constant values)
+    # Look for consecutive samples that are exactly zero or constant
+    min_missing_duration = max(10, len(signal) // 100)  # At least 1% of signal
+
+    # Find runs of zeros
+    is_zero = np.abs(signal) < noise_floor_level * 0.01
+    if np.any(is_zero):
+        # Find contiguous regions
+        zero_diff = np.diff(is_zero.astype(int))
+        zero_starts = np.where(zero_diff == 1)[0] + 1
+        zero_ends = np.where(zero_diff == -1)[0] + 1
+
+        # Handle edge cases
+        if is_zero[0]:
+            zero_starts = np.concatenate([[0], zero_starts])
+        if is_zero[-1]:
+            zero_ends = np.concatenate([zero_ends, [len(signal)]])
+
+        # Check for long zero regions
+        for start, end in zip(zero_starts, zero_ends):
+            duration = end - start
+            if duration >= min_missing_duration:
+                anomalies.append(
+                    {
+                        "type": "missing",
+                        "severity": "error",
+                        "location": list(range(start, end)),
+                        "description": (
+                            f"Missing signal detected: {duration} samples "
+                            f"(indices {start}-{end-1})"
+                        ),
+                    }
+                )
+
+    return anomalies
 
 
 def validate_shock_simple(
