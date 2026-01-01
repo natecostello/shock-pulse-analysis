@@ -244,8 +244,49 @@ def export_results_json(
     Example:
         >>> export_results_json(results, "analysis_results.json")
     """
-    # TODO: Implement JSON export
-    raise NotImplementedError("JSON export not yet implemented")
+    import json
+    from datetime import datetime
+
+    # Convert results to dict if needed
+    if hasattr(results, "to_dict"):
+        data = results.to_dict()
+    elif hasattr(results, "__dict__"):
+        data = results.__dict__.copy()
+    else:
+        data = dict(results)
+
+    # Convert numpy arrays to lists for JSON serialization
+    def convert_numpy(obj: Any) -> Any:
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        elif isinstance(obj, np.floating):
+            return float(obj)
+        elif isinstance(obj, np.integer):
+            return int(obj)
+        elif isinstance(obj, dict):
+            return {k: convert_numpy(v) for k, v in obj.items()}
+        elif isinstance(obj, (list, tuple)):
+            return [convert_numpy(item) for item in obj]
+        return obj
+
+    data = convert_numpy(data)
+
+    # Add metadata if requested
+    if include_metadata:
+        output = {
+            "metadata": {
+                "timestamp": datetime.now().isoformat(),
+                "package": "shock_pulse_analysis",
+            },
+            **data,
+        }
+    else:
+        output = data
+
+    # Write to file
+    filepath = Path(filepath)
+    with open(filepath, "w") as f:
+        json.dump(output, f, indent=indent)
 
 
 def export_results_csv(
