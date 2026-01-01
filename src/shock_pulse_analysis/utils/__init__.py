@@ -25,6 +25,8 @@ from shock_pulse_analysis.utils.signal_processing import (
     apply_bandpass_filter,
     apply_highpass_filter,
     compute_fft,
+    compute_moving_average,
+    find_zero_crossings,
     integrate_signal,
     remove_dc_offset,
     resample_signal,
@@ -38,6 +40,8 @@ __all__ = [
     "apply_highpass_filter",
     "resample_signal",
     "compute_fft",
+    "find_zero_crossings",
+    "compute_moving_average",
     # data_io
     "load_csv",
     "load_ascii",
