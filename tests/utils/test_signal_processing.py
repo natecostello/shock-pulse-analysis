@@ -282,5 +282,68 @@ class TestComputeFFT(unittest.TestCase):
     # TODO: Add tests when implemented
 
 
+class TestFindZeroCrossings(unittest.TestCase):
+    """Tests for find_zero_crossings function."""
+
+    def test_sine_wave_crossings(self):
+        """Test that sine wave has correct number of zero crossings."""
+        from shock_pulse_analysis.utils.signal_processing import find_zero_crossings
+
+        # 10 Hz sine wave for 1 second at 1000 Hz = 1000 samples
+        sample_rate = 1000.0
+        t = np.linspace(0, 1.0, int(sample_rate), endpoint=False)
+        signal = np.sin(2 * np.pi * 10 * t)  # 10 Hz
+
+        crossings = find_zero_crossings(signal, threshold=0.0)
+
+        # 10 Hz signal has 20 zero crossings per second (up and down)
+        self.assertEqual(len(crossings), 20)
+
+    def test_crossing_indices_accuracy(self):
+        """Test that crossing indices are accurate."""
+        from shock_pulse_analysis.utils.signal_processing import find_zero_crossings
+
+        # Create simple signal: [-1, 1, -1, 1]
+        signal = np.array([-1.0, 1.0, -1.0, 1.0])
+
+        crossings = find_zero_crossings(signal, threshold=0.0)
+
+        # Crossings occur between indices 0-1, 1-2, 2-3
+        # Return index where crossing happens (after the transition)
+        self.assertEqual(len(crossings), 3)
+        np.testing.assert_array_equal(crossings, [0, 1, 2])
+
+    def test_custom_threshold(self):
+        """Test crossing detection at non-zero threshold."""
+        from shock_pulse_analysis.utils.signal_processing import find_zero_crossings
+
+        signal = np.array([0.0, 1.0, 2.0, 1.0, 0.0])
+
+        # Crossings at threshold=1.0
+        crossings = find_zero_crossings(signal, threshold=1.0)
+
+        # Crosses at index 1 (0->1->2) and index 3 (2->1->0)
+        self.assertEqual(len(crossings), 2)
+
+    def test_no_crossings(self):
+        """Test signal with no crossings returns empty array."""
+        from shock_pulse_analysis.utils.signal_processing import find_zero_crossings
+
+        signal = np.array([1.0, 2.0, 3.0, 4.0])  # All positive
+
+        crossings = find_zero_crossings(signal, threshold=0.0)
+
+        self.assertEqual(len(crossings), 0)
+
+    def test_empty_signal_raises_error(self):
+        """Test that empty signal raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import find_zero_crossings
+
+        signal = np.array([])
+
+        with self.assertRaises(ValueError):
+            find_zero_crossings(signal)
+
+
 if __name__ == "__main__":
     unittest.main()

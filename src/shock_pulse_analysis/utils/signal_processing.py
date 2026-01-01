@@ -273,3 +273,56 @@ def compute_fft(
     """
     # TODO: Implement FFT computation
     raise NotImplementedError("FFT computation not yet implemented")
+
+
+def find_zero_crossings(
+    signal: npt.NDArray[np.floating[Any]],
+    threshold: float = 0.0,
+) -> npt.NDArray[np.intp]:
+    """Find indices where signal crosses a threshold.
+
+    Used for identifying oscillation periods and signal boundaries.
+    Per MIL-STD-810H: Useful for analyzing oscillatory behavior in velocity
+    and displacement signals.
+
+    Args:
+        signal: Input signal array.
+        threshold: Crossing threshold value (default 0.0).
+
+    Returns:
+        Array of indices where crossings occur.
+
+    Raises:
+        ValueError: If signal is empty.
+
+    Example:
+        >>> crossings = find_zero_crossings(velocity, threshold=0.0)
+        >>> num_oscillations = len(crossings) // 2
+    """
+    # TODO: Implement zero crossing detection
+    raise NotImplementedError("Zero crossing detection not yet implemented")
+
+
+def compute_moving_average(
+    signal: npt.NDArray[np.floating[Any]],
+    window_size: int,
+) -> npt.NDArray[np.floating[Any]]:
+    """Compute moving average for signal smoothing.
+
+    Useful for reducing noise while preserving signal shape.
+
+    Args:
+        signal: Input signal array.
+        window_size: Number of samples in averaging window.
+
+    Returns:
+        Smoothed signal array (same length as input, using edge padding).
+
+    Raises:
+        ValueError: If signal is empty or window_size is invalid.
+
+    Example:
+        >>> smoothed = compute_moving_average(noisy_signal, window_size=10)
+    """
+    # TODO: Implement moving average
+    raise NotImplementedError("Moving average not yet implemented")
