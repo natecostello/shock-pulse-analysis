@@ -129,7 +129,7 @@ def compute_irms_db(
 
     Example:
         >>> irms_db = compute_irms_db(irms, reference=1.0)  # ref=1 grms
-        >>> print(f"Signal: {np.max(irms_db):.1f} dB, Noise: {np.min(irms_db):.1f} dB")
+        >>> print(f"Signal: {np.max(irms_db):.1f} dB")
     """
     # Clip small values to avoid -inf in log
     # Use a small floor relative to reference
@@ -164,8 +164,33 @@ def identify_shock_region_from_irms(
         Tuple of (start_idx, end_idx) defining the shock region.
 
     Example:
-        >>> start, end = identify_shock_region_from_irms(irms, fs, threshold_db=-20)
+        >>> start, end = identify_shock_region_from_irms(
+        ...     irms, fs, threshold_db=-20
+        ... )
         >>> shock_duration = (end - start) / fs
     """
-    # TODO: Implement shock region identification
-    raise NotImplementedError("Shock region identification not yet implemented")
+    # Validate input
+    if irms_signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Find peak value
+    peak_value = np.max(irms_signal)
+
+    # Convert threshold from dB to linear
+    # threshold_db is negative (e.g., -20 dB means 10^(-20/20) = 0.1 of peak)
+    threshold_linear = peak_value * (10.0 ** (threshold_db / 20.0))
+
+    # Find indices where signal exceeds threshold
+    above_threshold = irms_signal >= threshold_linear
+
+    # Find first and last index above threshold
+    indices_above = np.where(above_threshold)[0]
+
+    if len(indices_above) == 0:
+        # No signal above threshold - return full signal
+        return 0, len(irms_signal) - 1
+
+    start_idx = int(indices_above[0])
+    end_idx = int(indices_above[-1])
+
+    return start_idx, end_idx

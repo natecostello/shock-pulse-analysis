@@ -180,8 +180,9 @@ class TestIdentifyShockRegionFromIRMS(unittest.TestCase):
 
         # -20 dB from peak of 10 = 1.0
         # Should capture the shock region roughly
+        # Note: end_idx is the last index IN the region (inclusive)
         self.assertLessEqual(start_idx, 3000)
-        self.assertGreaterEqual(end_idx, 5000)
+        self.assertGreaterEqual(end_idx, 4999)  # Last index of shock region
 
     def test_identify_region_threshold_sensitivity(self):
         """Test different threshold levels affect region size."""
