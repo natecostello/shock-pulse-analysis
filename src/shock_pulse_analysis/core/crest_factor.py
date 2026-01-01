@@ -58,8 +58,40 @@ def compute_crest_factor(
         >>> # Windowed
         >>> cf_array = compute_crest_factor(shock_segment, window_size=1000)
     """
-    # TODO: Implement crest factor computation
-    raise NotImplementedError("Crest factor computation not yet implemented")
+    # Validate input
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    if window_size is None:
+        # Compute single CF for entire signal
+        peak = np.max(np.abs(signal))
+        rms = np.sqrt(np.mean(signal**2))
+
+        if rms == 0:
+            raise ValueError("Signal RMS is zero, cannot compute crest factor")
+
+        return float(peak / rms)
+    else:
+        # Compute windowed CF
+        n_windows = len(signal) // window_size
+        if n_windows == 0:
+            raise ValueError("Signal too short for specified window size")
+
+        cf_values = []
+        for i in range(n_windows):
+            start = i * window_size
+            end = start + window_size
+            window = signal[start:end]
+
+            peak = np.max(np.abs(window))
+            rms = np.sqrt(np.mean(window**2))
+
+            if rms > 0:
+                cf_values.append(peak / rms)
+            else:
+                cf_values.append(0.0)
+
+        return np.array(cf_values)
 
 
 def compute_maximum_crest_factor(
