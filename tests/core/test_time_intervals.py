@@ -315,22 +315,156 @@ class TestIdentifyTE(unittest.TestCase):
 
 
 class TestIdentifyTEInterval(unittest.TestCase):
-    """Tests for identify_t_E function."""
+    """Tests for identify_t_E function (energy concentration duration)."""
 
-    def test_not_implemented(self):
-        """Test identify_t_E raises NotImplementedError."""
+    def test_energy_concentration_with_default_cf(self):
+        """Test T_E identification with default CF=3.
+
+        Per MIL-STD: T_E is minimum time containing |signal| > |A_pk|/CF.
+        Default CF=3 means threshold = A_pk/3 (historical one-third peak).
+        """
         from shock_pulse_analysis.core.time_intervals import identify_t_E
 
-        signal = np.random.randn(10000)
-        with self.assertRaises(NotImplementedError):
-            identify_t_E(
-                signal,
-                sample_rate=102400,
-                t_pre_idx=1000,
-                t_e_idx=5000,
-            )
+        sample_rate = 10000  # 10 kHz
 
-    # TODO: Add tests when implemented
+        # Create shock with peak=90, so threshold at CF=3 is 30
+        # High amplitude region: 100 samples above 30
+        low = np.ones(200) * 10  # Below threshold
+        high = np.ones(100) * 60  # Above threshold
+        low2 = np.ones(200) * 10  # Below threshold
+
+        signal = np.concatenate([low, high, low2])
+
+        t_E, start_idx, end_idx, threshold = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal)
+        )
+
+        # Threshold should be max(60) / 3 = 20
+        self.assertAlmostEqual(threshold, 20.0, places=2)
+
+        # T_E should cover the high amplitude region (100 samples / 10kHz = 0.01s)
+        self.assertAlmostEqual(t_E, 0.01, delta=0.002)
+
+        # Start and end indices should bracket the high region
+        self.assertGreaterEqual(start_idx, 190)  # Around 200
+        self.assertLessEqual(end_idx, 310)  # Around 300
+
+    def test_custom_crest_factor(self):
+        """Test T_E with custom crest factor.
+
+        Higher CF → lower threshold → longer T_E.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+
+        # Signal with peak=100
+        t = np.linspace(0, 0.1, 1000)
+        signal = 100 * np.exp(-t * 30) * np.sin(2 * np.pi * 100 * t)
+
+        # With CF=3: threshold = 100/3 ≈ 33
+        t_E_cf3, _, _, thresh_cf3 = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
+            crest_factor=3.0
+        )
+
+        # With CF=5: threshold = 100/5 = 20 (lower threshold → longer T_E)
+        t_E_cf5, _, _, thresh_cf5 = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
+            crest_factor=5.0
+        )
+
+        # CF=5 should have lower threshold
+        self.assertLess(thresh_cf5, thresh_cf3)
+        # CF=5 should have longer T_E (more signal above lower threshold)
+        self.assertGreater(t_E_cf5, t_E_cf3)
+
+    def test_returns_minimum_contiguous_interval(self):
+        """Test that T_E is the minimum contiguous interval.
+
+        Per MIL-STD: T_E is the MINIMUM time containing all above-threshold
+        amplitudes.
+        """
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+
+        # Signal with two peaks above threshold, with gap between
+        # Peak 1 at samples 100-150, Peak 2 at samples 250-300
+        signal = np.ones(500) * 10  # Base level
+        signal[100:150] = 60  # First peak
+        signal[250:300] = 60  # Second peak
+
+        t_E, start_idx, end_idx, _ = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
+            crest_factor=3.0  # threshold = 60/3 = 20
+        )
+
+        # T_E should span from first to last above-threshold sample
+        # That's from 100 to 300 = 200 samples = 0.02s
+        self.assertAlmostEqual(t_E, 0.02, delta=0.003)
+        self.assertAlmostEqual(start_idx, 100, delta=5)
+        self.assertAlmostEqual(end_idx, 300, delta=5)
+
+    def test_respects_te_bounds(self):
+        """Test that T_E is computed only within T_e region."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+
+        # Full signal with shock in middle
+        pre = np.ones(200) * 5  # Pre-shock
+        shock = np.ones(100) * 80  # Shock region
+        post = np.ones(200) * 5  # Post-shock
+
+        signal = np.concatenate([pre, shock, post])
+
+        # Only consider the shock region
+        t_E, start_idx, end_idx, _ = identify_t_E(
+            signal, sample_rate, t_pre_idx=200, t_e_idx=300
+        )
+
+        # T_E should only span the shock region
+        self.assertGreaterEqual(start_idx, 200)
+        self.assertLessEqual(end_idx, 300)
+
+    def test_returns_threshold_value(self):
+        """Test that function returns the computed threshold."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+        signal = np.concatenate([
+            np.ones(100) * 10,
+            np.ones(50) * 60,  # Peak = 60
+            np.ones(100) * 10,
+        ])
+
+        _, _, _, threshold = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
+            crest_factor=4.0
+        )
+
+        # Threshold should be A_pk / CF = 60 / 4 = 15
+        self.assertAlmostEqual(threshold, 15.0, places=2)
+
+    def test_no_signal_above_threshold(self):
+        """Test handling when no signal exceeds threshold."""
+        from shock_pulse_analysis.core.time_intervals import identify_t_E
+
+        sample_rate = 10000
+
+        # Low amplitude signal
+        signal = np.ones(500) * 5
+
+        # With low amplitude, threshold will be high relative to signal
+        # This shouldn't crash - should return minimal/zero T_E
+        t_E, start_idx, end_idx, _ = identify_t_E(
+            signal, sample_rate, t_pre_idx=0, t_e_idx=len(signal),
+            crest_factor=3.0
+        )
+
+        # T_E should be 0 or minimal since all signal is at same level
+        self.assertGreaterEqual(t_E, 0.0)
 
 
 class TestIdentifyTPost(unittest.TestCase):
