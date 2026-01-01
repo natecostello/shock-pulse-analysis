@@ -53,8 +53,46 @@ def detect_noise_floor(
         >>> noise_level, stats = detect_noise_floor(pre_shock, sample_rate)
         >>> print(f"Noise floor: {noise_level:.4f}")
     """
-    # TODO: Implement noise floor detection
-    raise NotImplementedError("Noise floor detection not yet implemented")
+    # Validate inputs
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    valid_methods = ("rms", "std", "percentile")
+    if method not in valid_methods:
+        raise ValueError(f"Invalid method '{method}'. Must be one of {valid_methods}")
+
+    # Compute statistics
+    signal_mean = float(np.mean(signal))
+    signal_std = float(np.std(signal))
+    signal_rms = float(np.sqrt(np.mean(signal**2)))
+
+    # Compute noise floor based on method
+    if method == "rms":
+        # RMS of zero-mean signal (equivalent to std for zero-mean)
+        signal_zero_mean = signal - signal_mean
+        noise_floor_level = float(np.sqrt(np.mean(signal_zero_mean**2)))
+    elif method == "std":
+        noise_floor_level = signal_std
+    elif method == "percentile":
+        # Use interquartile range scaled to approximate std for Gaussian
+        q75, q25 = np.percentile(signal, [75, 25])
+        iqr = q75 - q25
+        # For Gaussian: IQR ≈ 1.35 * std
+        noise_floor_level = float(iqr / 1.35)
+
+    # Build statistics dictionary
+    stats: Dict[str, Any] = {
+        "mean": signal_mean,
+        "std": signal_std,
+        "rms": signal_rms,
+        "min": float(np.min(signal)),
+        "max": float(np.max(signal)),
+        "n_samples": len(signal),
+        "duration_s": len(signal) / sample_rate,
+        "method": method,
+    }
+
+    return noise_floor_level, stats
 
 
 def compute_snr(
