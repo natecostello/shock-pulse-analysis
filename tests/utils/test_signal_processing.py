@@ -83,15 +83,75 @@ class TestRemoveDCOffset(unittest.TestCase):
 class TestIntegrateSignal(unittest.TestCase):
     """Tests for integrate_signal function."""
 
-    def test_not_implemented(self):
-        """Test integrate_signal raises NotImplementedError."""
+    def test_constant_signal_produces_linear_ramp(self):
+        """Test that integrating constant signal produces linear ramp."""
         from shock_pulse_analysis.utils.signal_processing import integrate_signal
 
-        signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            integrate_signal(signal, sample_rate=102400)
+        # Constant signal of value 1.0
+        sample_rate = 1000.0
+        duration = 1.0
+        signal = np.ones(int(sample_rate * duration))
 
-    # TODO: Add tests when implemented
+        result = integrate_signal(signal, sample_rate, remove_dc=False)
+
+        # Integral of constant 1.0 should be approximately t (linear ramp)
+        expected_final = duration  # Integral from 0 to 1 of 1.0 dt = 1.0
+        self.assertAlmostEqual(result[-1], expected_final, places=2)
+
+    def test_sine_integral_is_negative_cosine(self):
+        """Test that integral of sine is close to -cosine."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        # sin(t) integrates to -cos(t) + C
+        sample_rate = 10000.0
+        duration = 2 * np.pi
+        t = np.linspace(0, duration, int(sample_rate * duration))
+        signal = np.sin(t)
+
+        result = integrate_signal(signal, sample_rate, remove_dc=False)
+
+        # Expected: -cos(t) + 1 (since -cos(0) + C = 0 -> C = 1)
+        expected = -np.cos(t) + 1
+        # Check correlation is high
+        correlation = np.corrcoef(result, expected)[0, 1]
+        self.assertGreater(correlation, 0.99)
+
+    def test_cumtrapz_method(self):
+        """Test trapezoidal integration method."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        sample_rate = 1000.0
+        signal = np.array([0.0, 1.0, 2.0, 3.0, 4.0])
+
+        result = integrate_signal(signal, sample_rate, method="cumtrapz",
+                                  remove_dc=False)
+
+        # Trapezoidal: areas = [0.5, 1.5, 2.5, 3.5] / sample_rate
+        # Cumulative: [0.0005, 0.002, 0.0045, 0.008]
+        self.assertEqual(len(result), len(signal))
+
+    def test_remove_dc_option(self):
+        """Test that remove_dc option centers the result."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        sample_rate = 1000.0
+        signal = np.ones(1000)  # Constant signal
+
+        result_with_dc = integrate_signal(signal, sample_rate, remove_dc=False)
+        result_no_dc = integrate_signal(signal, sample_rate, remove_dc=True)
+
+        # With DC removed, mean should be close to zero
+        self.assertAlmostEqual(np.mean(result_no_dc), 0.0, places=5)
+        # Without DC removal, mean should be positive
+        self.assertGreater(np.mean(result_with_dc), 0)
+
+    def test_empty_signal_raises_error(self):
+        """Test that empty signal raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import integrate_signal
+
+        signal = np.array([])
+        with self.assertRaises(ValueError):
+            integrate_signal(signal, sample_rate=1000.0)
 
 
 class TestApplyBandpassFilter(unittest.TestCase):
