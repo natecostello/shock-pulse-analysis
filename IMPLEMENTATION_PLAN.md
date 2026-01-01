@@ -388,6 +388,72 @@ shock-pulse-analysis/
 
 ---
 
+### Phase 1.5: Clarify MIL-STD-810H Interpretation Questions
+**Priority**: HIGH  
+**Estimated Duration**: Discussion/Research
+
+Before proceeding with implementation, the following interpretation questions from MIL-STD-810H need clarification:
+
+#### Questions to Resolve:
+
+1. **T_e Termination Criteria - Zero-Crossing Interpretation** ✅ RESOLVED
+   - The standard states: *"Select zero-crossings for the values of a_irms(t) for values of t for which a_irms(t) is 20 dB (or preferably 40 dB) below the peak."*
+   - **Answer**: Since a_irms = |a(t)| is always non-negative, there are no "crossings" in the irms domain. The interpretation must be:
+     1. Use a_irms to identify the **region** where signal has decayed to -20dB (or -40dB) below peak
+     2. Find the actual **zero-crossing of the original signal a(t)** near that region
+   - **Implementation**: Find where a_irms drops below threshold, then search for nearest zero-crossing in a(t)
+
+2. **T_e Termination - Post-Threshold Behavior** ✅ RESOLVED
+   - Once a_irms drops below the -20dB (or -40dB) threshold, should the algorithm:
+     - (a) Immediately mark termination at first crossing? OR
+     - (b) Require the signal to *stay* below threshold for some duration (to avoid false termination during complex/multi-pulse shocks)?
+   - **Answer**: Use the **last time** the signal drops below threshold (option b)
+   - **Rationale**: Complex shocks may have multiple rebounds above threshold; we want the final termination point
+   - **Implementation**: Find all points where a_irms < threshold, then identify the last zero-crossing of a(t) after the final threshold exceedance
+
+3. **Instantaneous RMS dB Reference Value** ✅ RESOLVED
+   - The standard shows dB plots (Figure 516.8B-3) with *"typical signals approach 40 dB while noise floor is on the order of 3 dB"*
+   - **Answer**: Figure 516.8B-3 includes the note "(ref=1grms)"
+   - **Reference = 1 grms** (1 G RMS)
+   - Formula: `dB = 20 * log10(a_irms / 1.0)`
+
+4. **Representation of Time Intervals** ✅ RESOLVED
+   - **Question**: What is the best way to represent T_pre, T_e, T_E, T_post in the API?
+   - **Answer**: Provide multiple representations for flexibility:
+     - **Time values**: start_time, end_time (in seconds)
+     - **Index values**: start_idx, end_idx (sample indices)
+     - **Boolean mask**: array of True/False for each sample
+   - **Rationale**: Different use cases need different representations:
+     - Times: for plotting, reporting, comparison
+     - Indices: for array slicing, direct signal access
+     - Masks: for vectorized operations, filtering
+
+5. **Signal Manipulation and Interval Validity** ✅ RESOLVED
+   - **Question**: How to maintain validity of interval references when the signal is manipulated (padded, truncated, resampled)?
+   - **Use cases to support**:
+     - Segmented detrending/offset removal (need to slice by interval)
+     - Low-pass filtering with decimation (most common manipulation)
+     - Filtering operations are delay-compensated, preserving time alignment
+   - **Key insight**: Decimation changes sample_rate and signal length, but **absolute times are invariant**
+   - **Design decision**:
+     - Store intervals as **absolute time values** (start_time, end_time in seconds) — primary representation
+     - **Derive indices and masks on-demand** from times + current sample_rate
+     - Interval object stores the sample_rate it was computed with
+     - Provide `time_shift(dt_seconds)` for padding/truncation adjustments
+       - Index shift is just `time_shift(n_samples / sample_rate)` — no separate method needed
+     - Provide utility functions:
+       - `to_indices(sample_rate) -> (start_idx, end_idx)`
+       - `to_slice(sample_rate) -> slice`
+       - `to_mask(sample_rate, length) -> np.ndarray[bool]`
+   - **Validation**: Optionally validate that computed indices fall within signal bounds
+
+**Actions**:
+- [x] Review MIL-STD-810H figures more carefully for visual guidance
+- [x] Consider standard practice in similar shock analysis tools
+- [ ] Document decisions in code docstrings once resolved
+
+---
+
 ### Phase 2: Core Module - Noise Floor Detection
 **Priority**: HIGH  
 **Estimated Duration**: 3-4 hours
