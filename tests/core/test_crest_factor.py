@@ -66,19 +66,56 @@ class TestComputeCrestFactor(unittest.TestCase):
 class TestComputeMaximumCrestFactor(unittest.TestCase):
     """Tests for compute_maximum_crest_factor function."""
 
-    def test_not_implemented(self):
-        """Test compute_maximum_crest_factor raises NotImplementedError."""
-        from shock_pulse_analysis.core.crest_factor import compute_maximum_crest_factor
+    def test_max_cf_returns_tuple(self):
+        """Test function returns (max_cf, cf_array) tuple."""
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_maximum_crest_factor,
+        )
 
+        # Create signal with known duration
+        sample_rate = 10000.0
+        t_e_duration = 0.1  # 100ms = 1000 samples
         signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            compute_maximum_crest_factor(
-                signal,
-                sample_rate=102400,
-                t_e_duration=0.01,
-            )
 
-    # TODO: Add tests when implemented
+        max_cf, cf_array = compute_maximum_crest_factor(
+            signal, sample_rate, t_e_duration, num_intervals=10
+        )
+
+        self.assertIsInstance(max_cf, float)
+        self.assertEqual(len(cf_array), 10)
+
+    def test_max_cf_is_maximum_of_array(self):
+        """Test max_cf equals max of cf_array."""
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_maximum_crest_factor,
+        )
+
+        np.random.seed(42)
+        sample_rate = 10000.0
+        t_e_duration = 0.1
+        signal = np.random.randn(1000)
+
+        max_cf, cf_array = compute_maximum_crest_factor(
+            signal, sample_rate, t_e_duration, num_intervals=10
+        )
+
+        self.assertAlmostEqual(max_cf, np.max(cf_array), places=10)
+
+    def test_max_cf_default_10_intervals(self):
+        """Test default num_intervals is 10 per MIL-STD."""
+        from shock_pulse_analysis.core.crest_factor import (
+            compute_maximum_crest_factor,
+        )
+
+        sample_rate = 10000.0
+        t_e_duration = 0.1
+        signal = np.random.randn(1000)
+
+        max_cf, cf_array = compute_maximum_crest_factor(
+            signal, sample_rate, t_e_duration
+        )
+
+        self.assertEqual(len(cf_array), 10)
 
 
 class TestComputeEnergyThreshold(unittest.TestCase):
