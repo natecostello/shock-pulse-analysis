@@ -137,11 +137,26 @@ def load_ascii(
     Returns:
         Signal array.
 
+    Raises:
+        FileNotFoundError: If file does not exist.
+
     Example:
         >>> signal = load_ascii("shock.txt", sample_rate=102400, skip_rows=1)
     """
-    # TODO: Implement ASCII loading
-    raise NotImplementedError("ASCII loading not yet implemented")
+    filepath = Path(filepath)
+    if not filepath.exists():
+        raise FileNotFoundError(f"File not found: {filepath}")
+
+    # Load data using numpy
+    data = np.loadtxt(filepath, skiprows=skip_rows, ndmin=2)
+
+    # Handle 1D vs 2D data
+    if data.ndim == 1:
+        signal = data.astype(np.float64)
+    else:
+        signal = data[:, column_index].astype(np.float64)
+
+    return signal
 
 
 def load_mat(
