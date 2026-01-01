@@ -163,14 +163,66 @@ class TestLoadASCII(unittest.TestCase):
 class TestLoadMAT(unittest.TestCase):
     """Tests for load_mat function."""
 
-    def test_not_implemented(self):
-        """Test load_mat raises NotImplementedError."""
+    def setUp(self):
+        """Create temporary directory for test files."""
+        self.temp_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_load_mat_with_signal_var(self):
+        """Test loading MAT file with specified signal variable."""
+        from scipy.io import savemat
+
         from shock_pulse_analysis.utils.data_io import load_mat
 
-        with self.assertRaises(NotImplementedError):
-            load_mat("test.mat", sample_rate=102400)
+        filepath = os.path.join(self.temp_dir, "test_signal.mat")
+        signal_data = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+        savemat(filepath, {"acceleration": signal_data})
 
-    # TODO: Add tests when implemented
+        signal, fs = load_mat(filepath, signal_var="acceleration", sample_rate=1000.0)
+
+        np.testing.assert_array_almost_equal(signal.flatten(), signal_data)
+        self.assertEqual(fs, 1000.0)
+
+    def test_load_mat_with_sample_rate_var(self):
+        """Test loading MAT file with sample rate variable."""
+        from scipy.io import savemat
+
+        from shock_pulse_analysis.utils.data_io import load_mat
+
+        filepath = os.path.join(self.temp_dir, "test_with_fs.mat")
+        signal_data = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+        savemat(filepath, {"signal": signal_data, "fs": np.array([2000.0])})
+
+        signal, fs = load_mat(filepath, signal_var="signal", sample_rate_var="fs")
+
+        np.testing.assert_array_almost_equal(signal.flatten(), signal_data)
+        self.assertEqual(fs, 2000.0)
+
+    def test_load_mat_auto_detect_signal(self):
+        """Test auto-detection of signal variable."""
+        from scipy.io import savemat
+
+        from shock_pulse_analysis.utils.data_io import load_mat
+
+        filepath = os.path.join(self.temp_dir, "test_auto.mat")
+        signal_data = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+        savemat(filepath, {"data": signal_data})
+
+        signal, fs = load_mat(filepath, sample_rate=1000.0)
+
+        np.testing.assert_array_almost_equal(signal.flatten(), signal_data)
+
+    def test_file_not_found(self):
+        """Test that FileNotFoundError raised for missing file."""
+        from shock_pulse_analysis.utils.data_io import load_mat
+
+        with self.assertRaises(FileNotFoundError):
+            load_mat("/nonexistent/path.mat", sample_rate=1000.0)
 
 
 class TestExportResultsJSON(unittest.TestCase):
