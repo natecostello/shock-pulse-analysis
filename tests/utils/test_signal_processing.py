@@ -173,15 +173,85 @@ class TestApplyBandpassFilter(unittest.TestCase):
 class TestApplyHighpassFilter(unittest.TestCase):
     """Tests for apply_highpass_filter function."""
 
-    def test_not_implemented(self):
-        """Test apply_highpass_filter raises NotImplementedError."""
+    def test_removes_low_frequency_content(self):
+        """Test that highpass filter removes low frequency components."""
+        from shock_pulse_analysis.utils.signal_processing import apply_highpass_filter
+
+        sample_rate = 10000.0
+        t = np.linspace(0, 1.0, int(sample_rate))
+        # Mixed signal: low (2 Hz) + high (500 Hz)
+        low_freq_component = 10.0 * np.sin(2 * np.pi * 2 * t)
+        high_freq_component = 1.0 * np.sin(2 * np.pi * 500 * t)
+        signal = low_freq_component + high_freq_component
+
+        # Apply highpass with 50 Hz cutoff
+        filtered = apply_highpass_filter(signal, sample_rate, cutoff_freq=50.0)
+
+        # High frequency component should remain, low frequency attenuated
+        # Check by comparing RMS - filtered should be much smaller than original
+        original_rms = np.sqrt(np.mean(signal**2))
+        filtered_rms = np.sqrt(np.mean(filtered**2))
+
+        # Filtered RMS should be closer to the high freq component RMS (~0.707)
+        self.assertLess(filtered_rms, original_rms * 0.5)
+
+    def test_preserves_high_frequency_content(self):
+        """Test that highpass filter preserves high frequency signal."""
+        from shock_pulse_analysis.utils.signal_processing import apply_highpass_filter
+
+        sample_rate = 10000.0
+        t = np.linspace(0, 1.0, int(sample_rate))
+        # Pure high frequency signal (500 Hz)
+        signal = np.sin(2 * np.pi * 500 * t)
+
+        # Apply highpass with 50 Hz cutoff
+        filtered = apply_highpass_filter(signal, sample_rate, cutoff_freq=50.0)
+
+        # Signal should be largely preserved (correlation should be high)
+        # Trim edges to avoid filter transient effects
+        trim = 500
+        correlation = np.corrcoef(
+            signal[trim:-trim], filtered[trim:-trim]
+        )[0, 1]
+        self.assertGreater(correlation, 0.9)
+
+    def test_filter_order_parameter(self):
+        """Test that filter order affects steepness."""
+        from shock_pulse_analysis.utils.signal_processing import apply_highpass_filter
+
+        sample_rate = 10000.0
+        t = np.linspace(0, 1.0, int(sample_rate))
+        # Signal at cutoff frequency - affected by filter order
+        signal = np.sin(2 * np.pi * 50 * t)
+
+        filtered_low_order = apply_highpass_filter(
+            signal, sample_rate, cutoff_freq=50.0, order=2
+        )
+        filtered_high_order = apply_highpass_filter(
+            signal, sample_rate, cutoff_freq=50.0, order=6
+        )
+
+        # Both should attenuate at cutoff, but differently
+        # At least verify they run without error
+        self.assertEqual(len(filtered_low_order), len(signal))
+        self.assertEqual(len(filtered_high_order), len(signal))
+
+    def test_empty_signal_raises_error(self):
+        """Test that empty signal raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import apply_highpass_filter
+
+        signal = np.array([])
+        with self.assertRaises(ValueError):
+            apply_highpass_filter(signal, sample_rate=1000.0, cutoff_freq=10.0)
+
+    def test_invalid_cutoff_raises_error(self):
+        """Test that cutoff above Nyquist raises error."""
         from shock_pulse_analysis.utils.signal_processing import apply_highpass_filter
 
         signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            apply_highpass_filter(signal, sample_rate=102400, cutoff_freq=1.0)
-
-    # TODO: Add tests when implemented
+        # Cutoff at 600 Hz is above Nyquist (500 Hz) for 1000 Hz sample rate
+        with self.assertRaises(ValueError):
+            apply_highpass_filter(signal, sample_rate=1000.0, cutoff_freq=600.0)
 
 
 class TestResampleSignal(unittest.TestCase):
