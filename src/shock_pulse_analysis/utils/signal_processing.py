@@ -41,11 +41,36 @@ def remove_dc_offset(
     Returns:
         Signal with DC offset removed.
 
+    Raises:
+        ValueError: If signal is empty or method is invalid.
+
     Example:
         >>> signal_no_dc = remove_dc_offset(acceleration, method='mean')
     """
-    # TODO: Implement DC offset removal
-    raise NotImplementedError("DC offset removal not yet implemented")
+    if len(signal) == 0:
+        raise ValueError("Signal is empty. Cannot remove DC offset.")
+
+    valid_methods = ["mean", "median", "linear"]
+    if method not in valid_methods:
+        raise ValueError(f"Invalid method '{method}'. Must be one of {valid_methods}.")
+
+    if method == "mean":
+        return signal - np.mean(signal)
+    elif method == "median":
+        return signal - np.median(signal)
+    else:  # linear
+        # Remove linear trend using least squares fit
+        n = len(signal)
+        x = np.arange(n)
+        # Compute linear fit coefficients
+        x_mean = np.mean(x)
+        signal_mean = np.mean(signal)
+        slope = np.sum((x - x_mean) * (signal - signal_mean)) / np.sum(
+            (x - x_mean) ** 2
+        )
+        intercept = signal_mean - slope * x_mean
+        trend = slope * x + intercept
+        return signal - trend
 
 
 def integrate_signal(
@@ -73,12 +98,42 @@ def integrate_signal(
     Returns:
         Integrated signal array.
 
+    Raises:
+        ValueError: If signal is empty or sample_rate is invalid.
+        ValueError: If method is not 'cumtrapz' or 'cumsum'.
+
     Example:
         >>> velocity = integrate_signal(acceleration, fs)
         >>> displacement = integrate_signal(velocity, fs)
     """
-    # TODO: Implement signal integration
-    raise NotImplementedError("Signal integration not yet implemented")
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+    if sample_rate <= 0:
+        raise ValueError("Sample rate must be positive")
+    if method not in ("cumtrapz", "cumsum"):
+        raise ValueError(f"Method must be 'cumtrapz' or 'cumsum', got '{method}'")
+
+    # Time step for integration
+    dt = 1.0 / sample_rate
+
+    # Perform numerical integration
+    if method == "cumtrapz":
+        # Trapezoidal rule - more accurate
+        # cumtrapz returns n-1 points, prepend zero for same length
+        from scipy.integrate import cumulative_trapezoid
+
+        integrated = cumulative_trapezoid(signal, dx=dt, initial=0)
+    else:
+        # Simple cumulative sum (Euler integration)
+        integrated = np.cumsum(signal) * dt
+
+    # Optionally remove DC offset from result
+    if remove_dc:
+        integrated = integrated - np.mean(integrated)
+
+    return integrated
 
 
 def apply_bandpass_filter(
@@ -130,11 +185,40 @@ def apply_highpass_filter(
     Returns:
         Filtered signal array.
 
+    Raises:
+        ValueError: If signal is empty or cutoff_freq exceeds Nyquist.
+
     Example:
         >>> filtered = apply_highpass_filter(signal, fs, 1.0)  # Remove < 1 Hz
     """
-    # TODO: Implement highpass filter
-    raise NotImplementedError("Highpass filter not yet implemented")
+    from scipy.signal import butter, sosfilt
+
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    nyquist = sample_rate / 2.0
+    if cutoff_freq >= nyquist:
+        raise ValueError(
+            f"Cutoff frequency ({cutoff_freq} Hz) must be less than "
+            f"Nyquist frequency ({nyquist} Hz)"
+        )
+    if cutoff_freq <= 0:
+        raise ValueError("Cutoff frequency must be positive")
+
+    # Normalize cutoff frequency
+    normalized_cutoff = cutoff_freq / nyquist
+
+    # Design Butterworth highpass filter using second-order sections (SOS)
+    # for numerical stability
+    sos = butter(order, normalized_cutoff, btype="high", output="sos")
+
+    # Apply filter using sosfilt (forward pass only)
+    # For zero-phase, we could use sosfiltfilt, but that adds latency issues
+    filtered = sosfilt(sos, signal)
+
+    return filtered
 
 
 def resample_signal(
@@ -187,3 +271,98 @@ def compute_fft(
     """
     # TODO: Implement FFT computation
     raise NotImplementedError("FFT computation not yet implemented")
+
+
+def find_zero_crossings(
+    signal: npt.NDArray[np.floating[Any]],
+    threshold: float = 0.0,
+) -> npt.NDArray[np.intp]:
+    """Find indices where signal crosses a threshold.
+
+    Used for identifying oscillation periods and signal boundaries.
+    Per MIL-STD-810H: Useful for analyzing oscillatory behavior in velocity
+    and displacement signals.
+
+    Args:
+        signal: Input signal array.
+        threshold: Crossing threshold value (default 0.0).
+
+    Returns:
+        Array of indices where crossings occur.
+
+    Raises:
+        ValueError: If signal is empty.
+
+    Example:
+        >>> crossings = find_zero_crossings(velocity, threshold=0.0)
+        >>> num_oscillations = len(crossings) // 2
+    """
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+
+    # Shift signal by threshold to find crossings at zero
+    shifted = signal - threshold
+
+    # Find sign changes: where product of consecutive samples is negative
+    # or current sample is zero and previous is non-zero
+    sign_changes = shifted[:-1] * shifted[1:] < 0
+
+    # Get indices where crossings occur (return index of first point in crossing pair)
+    crossing_indices = np.where(sign_changes)[0]
+
+    return crossing_indices
+
+
+def compute_moving_average(
+    signal: npt.NDArray[np.floating[Any]],
+    window_size: int,
+) -> npt.NDArray[np.floating[Any]]:
+    """Compute moving average for signal smoothing.
+
+    Useful for reducing noise while preserving signal shape.
+
+    Args:
+        signal: Input signal array.
+        window_size: Number of samples in averaging window.
+
+    Returns:
+        Smoothed signal array (same length as input, using edge padding).
+
+    Raises:
+        ValueError: If signal is empty or window_size is invalid.
+
+    Example:
+        >>> smoothed = compute_moving_average(noisy_signal, window_size=10)
+    """
+    signal = np.asarray(signal, dtype=np.float64)
+
+    if signal.size == 0:
+        raise ValueError("Signal cannot be empty")
+    if window_size < 1:
+        raise ValueError(f"Window size must be >= 1, got {window_size}")
+
+    # Window size of 1 returns the original signal
+    if window_size == 1:
+        return signal.copy()
+
+    # Use convolution with uniform weights for moving average
+    # Pad signal at edges to maintain length
+    kernel = np.ones(window_size) / window_size
+
+    # Pad signal with edge values (reflect mode handles edge effects)
+    pad_size = window_size // 2
+    padded = np.pad(signal, (pad_size, pad_size), mode="edge")
+
+    # Apply convolution (valid mode since we've padded)
+    smoothed = np.convolve(padded, kernel, mode="valid")
+
+    # Ensure output matches input length
+    if len(smoothed) > len(signal):
+        smoothed = smoothed[: len(signal)]
+    elif len(smoothed) < len(signal):
+        # This shouldn't happen with proper padding, but handle just in case
+        smoothed = np.pad(smoothed, (0, len(signal) - len(smoothed)), mode="edge")
+
+    return smoothed

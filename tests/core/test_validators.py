@@ -30,7 +30,9 @@ class TestValidateSignalProperties(unittest.TestCase):
 
     def test_clean_signal_passes_validation(self):
         """Test that a clean signal passes all validation checks."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         # Create a clean signal: 1 second at 10 kHz sample rate
         # max_freq=2000 Hz requires sample_rate >= 5000 Hz (2.5x)
@@ -40,9 +42,13 @@ class TestValidateSignalProperties(unittest.TestCase):
         t = np.arange(n_samples) / sample_rate
 
         # Clean signal: sum of sinusoids within bandwidth
-        signal = 0.5 * np.sin(2 * np.pi * 100 * t) + 0.3 * np.sin(2 * np.pi * 500 * t)  # noqa: E501
+        signal = 0.5 * np.sin(2 * np.pi * 100 * t) + 0.3 * np.sin(
+            2 * np.pi * 500 * t
+        )  # noqa: E501
 
-        result = validate_signal_properties(signal, sample_rate, max_freq=2000.0)  # noqa: E501
+        result = validate_signal_properties(
+            signal, sample_rate, max_freq=2000.0
+        )  # noqa: E501
 
         self.assertTrue(result.passed)
         self.assertIn("passed", result.message.lower())
@@ -51,7 +57,9 @@ class TestValidateSignalProperties(unittest.TestCase):
 
     def test_signal_with_nan_fails_validation(self):
         """Test that signal with NaN values fails validation."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         signal = np.array([1.0, 2.0, np.nan, 4.0, 5.0])
         result = validate_signal_properties(signal, sample_rate=1000.0)
@@ -62,7 +70,9 @@ class TestValidateSignalProperties(unittest.TestCase):
 
     def test_signal_with_inf_fails_validation(self):
         """Test that signal with Inf values fails validation."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         signal = np.array([1.0, 2.0, np.inf, 4.0, 5.0])
         result = validate_signal_properties(signal, sample_rate=1000.0)
@@ -73,7 +83,9 @@ class TestValidateSignalProperties(unittest.TestCase):
 
     def test_clipped_signal_detected(self):
         """Test detection of clipped signal (repeated max/min values)."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         # Create a signal that clips at ±10
         t = np.linspace(0, 1, 10000)
@@ -88,12 +100,16 @@ class TestValidateSignalProperties(unittest.TestCase):
 
     def test_inadequate_sample_rate_detected(self):
         """Test detection of inadequate sample rate for max frequency."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         # sample_rate=1000 Hz is inadequate for max_freq=1000 Hz
         # (need >= 2.5 * 1000 = 2500 Hz per MIL-STD)
         signal = np.random.randn(1000)
-        result = validate_signal_properties(signal, sample_rate=1000.0, max_freq=1000.0)  # noqa: E501
+        result = validate_signal_properties(
+            signal, sample_rate=1000.0, max_freq=1000.0
+        )  # noqa: E501
 
         self.assertFalse(result.passed)
         self.assertIn("sample_rate_adequate", result.details)
@@ -102,7 +118,9 @@ class TestValidateSignalProperties(unittest.TestCase):
 
     def test_empty_signal_raises_error(self):
         """Test that empty signal raises ValueError."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         signal = np.array([])
         with self.assertRaises(ValueError) as context:
@@ -119,7 +137,9 @@ class TestValidateVelocityIntegration(unittest.TestCase):
         Per MIL-STD-810H: Velocity should have oscillatory behavior during shock  # noqa: E501
         and near-zero velocity at beginning and end.
         """
-        from shock_pulse_analysis.core.validators import validate_velocity_integration  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_velocity_integration,
+        )  # noqa: E501
 
         sample_rate = 10000.0
         duration = 0.5
@@ -143,7 +163,9 @@ class TestValidateVelocityIntegration(unittest.TestCase):
 
     def test_velocity_near_zero_at_boundaries_passes(self):
         """Test that velocity near zero at start/end passes validation."""
-        from shock_pulse_analysis.core.validators import validate_velocity_integration  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_velocity_integration,
+        )  # noqa: E501
 
         sample_rate = 10000.0
         duration = 0.5
@@ -163,7 +185,9 @@ class TestValidateVelocityIntegration(unittest.TestCase):
 
     def test_dc_offset_removed_when_requested(self):
         """Test that DC offset is removed from acceleration before integration."""  # noqa: E501
-        from shock_pulse_analysis.core.validators import validate_velocity_integration  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_velocity_integration,
+        )  # noqa: E501
 
         sample_rate = 10000.0
         duration = 0.1
@@ -184,7 +208,9 @@ class TestValidateVelocityIntegration(unittest.TestCase):
 
     def test_unrealistic_velocity_fails(self):
         """Test that unrealistic velocity (constant drift) fails validation."""
-        from shock_pulse_analysis.core.validators import validate_velocity_integration  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_velocity_integration,
+        )  # noqa: E501
 
         sample_rate = 1000.0
         duration = 1.0
@@ -204,7 +230,9 @@ class TestValidateVelocityIntegration(unittest.TestCase):
 
     def test_empty_acceleration_raises_error(self):
         """Test that empty acceleration raises ValueError."""
-        from shock_pulse_analysis.core.validators import validate_velocity_integration  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_velocity_integration,
+        )  # noqa: E501
 
         acceleration = np.array([])
         with self.assertRaises(ValueError) as context:
@@ -325,7 +353,9 @@ class TestDetectSignalAnomalies(unittest.TestCase):
 
     def test_clean_signal_no_anomalies(self):
         """Test that clean signal produces no anomalies."""
-        from shock_pulse_analysis.core.validators import detect_signal_anomalies  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            detect_signal_anomalies,
+        )  # noqa: E501
 
         # Create a clean signal with typical shock-like behavior
         sample_rate = 10000.0
@@ -347,7 +377,9 @@ class TestDetectSignalAnomalies(unittest.TestCase):
 
     def test_clipped_signal_detected(self):
         """Test that clipping is detected as an anomaly."""
-        from shock_pulse_analysis.core.validators import detect_signal_anomalies  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            detect_signal_anomalies,
+        )  # noqa: E501
 
         # Create a clipped signal
         t = np.linspace(0, 1, 10000)
@@ -363,7 +395,9 @@ class TestDetectSignalAnomalies(unittest.TestCase):
 
     def test_spurious_spike_detected(self):
         """Test that spurious spikes are detected."""
-        from shock_pulse_analysis.core.validators import detect_signal_anomalies  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            detect_signal_anomalies,
+        )  # noqa: E501
 
         # Create signal with a spurious spike
         np.random.seed(42)
@@ -379,7 +413,9 @@ class TestDetectSignalAnomalies(unittest.TestCase):
 
     def test_missing_signal_detected(self):
         """Test that missing signal (all zeros region) is detected."""
-        from shock_pulse_analysis.core.validators import detect_signal_anomalies  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            detect_signal_anomalies,
+        )  # noqa: E501
 
         # Create signal with a region of zeros (dropout)
         np.random.seed(42)
@@ -395,7 +431,9 @@ class TestDetectSignalAnomalies(unittest.TestCase):
 
     def test_anomaly_structure(self):
         """Test that anomalies have correct structure."""
-        from shock_pulse_analysis.core.validators import detect_signal_anomalies  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            detect_signal_anomalies,
+        )  # noqa: E501
 
         # Create signal with a spike to ensure at least one anomaly
         signal = np.random.randn(1000) * 0.1
@@ -438,7 +476,9 @@ class TestValidateShockSimple(unittest.TestCase):
         shock_mask = np.abs(t - shock_center) < shock_duration / 2
         shock_amplitude = 10.0
         decay = np.exp(-50 * np.abs(t - shock_center))
-        signal += shock_amplitude * np.sin(2 * np.pi * 100 * t) * decay * shock_mask  # noqa: E501
+        signal += (
+            shock_amplitude * np.sin(2 * np.pi * 100 * t) * decay * shock_mask
+        )  # noqa: E501
 
         is_simple, message = validate_shock_simple(signal, sample_rate)
 
@@ -526,7 +566,9 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_detect_anomalies_empty_signal(self):
         """Test detect_signal_anomalies with empty signal."""
-        from shock_pulse_analysis.core.validators import detect_signal_anomalies  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            detect_signal_anomalies,
+        )  # noqa: E501
 
         signal = np.array([])
         result = detect_signal_anomalies(signal, noise_floor_level=0.1)
@@ -613,7 +655,9 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_validate_signal_properties_multiple_issues(self):
         """Test validate_signal_properties detecting multiple issues."""
-        from shock_pulse_analysis.core.validators import validate_signal_properties  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_signal_properties,
+        )  # noqa: E501
 
         # Signal with both NaN and Inf
         signal = np.array([1.0, np.nan, 3.0, np.inf, 5.0])
@@ -625,7 +669,9 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_velocity_validation_with_no_oscillation(self):
         """Test velocity validation with constant signal."""
-        from shock_pulse_analysis.core.validators import validate_velocity_integration  # noqa: E501
+        from shock_pulse_analysis.core.validators import (
+            validate_velocity_integration,
+        )  # noqa: E501
 
         # Constant acceleration produces linear velocity (no oscillation)
         acceleration = np.ones(1000) * 5.0

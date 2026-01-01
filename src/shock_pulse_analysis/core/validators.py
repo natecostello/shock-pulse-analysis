@@ -260,7 +260,10 @@ def validate_velocity_integration(
     else:
         message = "; ".join(issues) if issues else "Velocity validation failed"
 
-    return ValidationResult(passed=passed, message=message, details=details), velocity  # noqa: E501
+    return (
+        ValidationResult(passed=passed, message=message, details=details),
+        velocity,
+    )  # noqa: E501
 
 
 def validate_displacement_integration(
@@ -317,7 +320,9 @@ def validate_displacement_integration(
     # Compute displacement statistics
     peak_displacement = float(np.max(np.abs(displacement)))
     details["peak_displacement"] = peak_displacement
-    details["displacement_range"] = float(np.max(displacement) - np.min(displacement))  # noqa: E501
+    details["displacement_range"] = float(
+        np.max(displacement) - np.min(displacement)
+    )  # noqa: E501
 
     # Check for oscillatory behavior (zero crossings)
     zero_crossings = np.where(np.diff(np.signbit(displacement)))[0]
@@ -341,7 +346,9 @@ def validate_displacement_integration(
     if passed:
         message = "Displacement integration validation passed"
     else:
-        message = "; ".join(issues) if issues else "Displacement validation failed"  # noqa: E501
+        message = (
+            "; ".join(issues) if issues else "Displacement validation failed"
+        )  # noqa: E501
 
     return (
         ValidationResult(passed=passed, message=message, details=details),
@@ -439,7 +446,9 @@ def detect_signal_anomalies(
             neighbor_range = 5
             start = max(0, idx - neighbor_range)
             end = min(len(signal), idx + neighbor_range + 1)
-            neighbors = np.concatenate([signal[start:idx], signal[idx + 1 : end]])  # noqa: E501, E203
+            neighbors = np.concatenate(
+                [signal[start:idx], signal[idx + 1 : end]]
+            )  # noqa: E501, E203
 
             if len(neighbors) > 0:
                 neighbor_max = np.max(np.abs(neighbors))
@@ -584,7 +593,8 @@ def validate_shock_simple(
         event_start, event_end = merged_events[0]
         event_duration = (event_end - event_start) / sample_rate
         return True, (
-            f"Simple shock: single event detected " f"(duration {event_duration:.4f}s)"  # noqa: E501
+            f"Simple shock: single event detected "
+            f"(duration {event_duration:.4f}s)"  # noqa: E501
         )
     else:
         # Multiple events detected - analyze if they could be one decaying shock  # noqa: E501
@@ -596,7 +606,8 @@ def validate_shock_simple(
         # If peaks decay monotonically, it might still be a simple shock
         # with complex decay behavior
         is_monotonic_decay = all(
-            event_peaks[i] >= event_peaks[i + 1] for i in range(len(event_peaks) - 1)  # noqa: E501
+            event_peaks[i] >= event_peaks[i + 1]
+            for i in range(len(event_peaks) - 1)  # noqa: E501
         )
 
         if is_monotonic_decay and event_peaks[0] > 3 * event_peaks[-1]:
