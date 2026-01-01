@@ -116,16 +116,72 @@ class TestComputeSNR(unittest.TestCase):
 class TestValidateNoiseFloor(unittest.TestCase):
     """Tests for validate_noise_floor function."""
 
-    def test_not_implemented(self):
-        """Test validate_noise_floor raises NotImplementedError."""
+    def test_validate_noise_floor_similar_levels_passes(self):
+        """Test validation passes when pre/post noise floors are similar."""
         from shock_pulse_analysis.core.noise_floor import validate_noise_floor
 
-        pre_signal = np.random.randn(1000) * 0.01
-        post_signal = np.random.randn(1000) * 0.02
-        with self.assertRaises(NotImplementedError):
-            validate_noise_floor(pre_signal, post_signal, sample_rate=102400)
+        np.random.seed(42)
+        pre_signal = np.random.randn(10000) * 0.1
+        post_signal = np.random.randn(10000) * 0.105  # 5% higher, within 3dB
 
-    # TODO: Add tests when implemented
+        valid, details = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400
+        )
+
+        self.assertTrue(valid)
+        self.assertIn("pre_noise_floor", details)
+        self.assertIn("post_noise_floor", details)
+        self.assertIn("difference_db", details)
+
+    def test_validate_noise_floor_different_levels_fails(self):
+        """Test validation fails when noise floors differ significantly."""
+        from shock_pulse_analysis.core.noise_floor import validate_noise_floor
+
+        np.random.seed(42)
+        pre_signal = np.random.randn(10000) * 0.1
+        post_signal = np.random.randn(10000) * 0.3  # 3x higher, > 3dB
+
+        valid, details = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400, tolerance_db=3.0
+        )
+
+        self.assertFalse(valid)
+        self.assertGreater(details["difference_db"], 3.0)
+
+    def test_validate_noise_floor_custom_tolerance(self):
+        """Test validation with custom tolerance."""
+        from shock_pulse_analysis.core.noise_floor import validate_noise_floor
+
+        np.random.seed(42)
+        pre_signal = np.random.randn(10000) * 0.1
+        post_signal = np.random.randn(10000) * 0.2  # 2x higher, ~6dB
+
+        # Should fail with default 3dB tolerance
+        valid_3db, _ = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400, tolerance_db=3.0
+        )
+        self.assertFalse(valid_3db)
+
+        # Should pass with 10dB tolerance
+        valid_10db, _ = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400, tolerance_db=10.0
+        )
+        self.assertTrue(valid_10db)
+
+    def test_validate_noise_floor_includes_warnings(self):
+        """Test that details include warnings list."""
+        from shock_pulse_analysis.core.noise_floor import validate_noise_floor
+
+        np.random.seed(42)
+        pre_signal = np.random.randn(10000) * 0.1
+        post_signal = np.random.randn(10000) * 0.1
+
+        _, details = validate_noise_floor(
+            pre_signal, post_signal, sample_rate=102400
+        )
+
+        self.assertIn("warnings", details)
+        self.assertIsInstance(details["warnings"], list)
 
 
 if __name__ == "__main__":
