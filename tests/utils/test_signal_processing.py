@@ -10,15 +10,74 @@ import numpy as np
 class TestRemoveDCOffset(unittest.TestCase):
     """Tests for remove_dc_offset function."""
 
-    def test_not_implemented(self):
-        """Test remove_dc_offset raises NotImplementedError."""
+    def test_removes_mean_offset(self):
+        """Test that mean method removes DC offset correctly."""
         from shock_pulse_analysis.utils.signal_processing import remove_dc_offset
 
-        signal = np.random.randn(1000) + 5.0  # Signal with DC offset
-        with self.assertRaises(NotImplementedError):
+        # Signal with known DC offset
+        dc_offset = 5.0
+        signal = np.sin(np.linspace(0, 4 * np.pi, 1000)) + dc_offset
+
+        result = remove_dc_offset(signal, method="mean")
+
+        self.assertAlmostEqual(np.mean(result), 0.0, places=10)
+        # Signal shape should be preserved
+        self.assertEqual(len(result), len(signal))
+
+    def test_removes_median_offset(self):
+        """Test that median method removes DC offset correctly."""
+        from shock_pulse_analysis.utils.signal_processing import remove_dc_offset
+
+        # Signal with DC offset and some outliers
+        dc_offset = 3.0
+        signal = np.sin(np.linspace(0, 4 * np.pi, 1000)) + dc_offset
+        signal[500] = 100.0  # Add outlier
+
+        result = remove_dc_offset(signal, method="median")
+
+        # Median should be close to zero (outlier shouldn't affect much)
+        self.assertAlmostEqual(np.median(result), 0.0, places=1)
+
+    def test_removes_linear_trend(self):
+        """Test that linear method removes linear trend."""
+        from shock_pulse_analysis.utils.signal_processing import remove_dc_offset
+
+        # Signal with linear trend
+        t = np.linspace(0, 1, 1000)
+        signal = 2 * t + 5 + np.sin(2 * np.pi * 10 * t) * 0.1
+
+        result = remove_dc_offset(signal, method="linear")
+
+        # Linear trend should be removed, leaving oscillation around zero
+        self.assertLess(np.abs(np.mean(result)), 0.1)
+
+    def test_preserves_signal_shape(self):
+        """Test that DC removal preserves signal shape/variance."""
+        from shock_pulse_analysis.utils.signal_processing import remove_dc_offset
+
+        signal = np.sin(np.linspace(0, 4 * np.pi, 1000)) + 10.0
+        original_std = np.std(signal)
+
+        result = remove_dc_offset(signal, method="mean")
+
+        # Standard deviation should be preserved
+        self.assertAlmostEqual(np.std(result), original_std, places=10)
+
+    def test_empty_signal_raises_error(self):
+        """Test that empty signal raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import remove_dc_offset
+
+        signal = np.array([])
+        with self.assertRaises(ValueError):
             remove_dc_offset(signal)
 
-    # TODO: Add tests when implemented
+    def test_invalid_method_raises_error(self):
+        """Test that invalid method raises ValueError."""
+        from shock_pulse_analysis.utils.signal_processing import remove_dc_offset
+
+        signal = np.random.randn(100)
+        with self.assertRaises(ValueError):
+            remove_dc_offset(signal, method="invalid")
 
 
 class TestIntegrateSignal(unittest.TestCase):
