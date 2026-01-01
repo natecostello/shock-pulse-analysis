@@ -416,15 +416,101 @@ class TestDetectSignalAnomalies(unittest.TestCase):
 class TestValidateShockSimple(unittest.TestCase):
     """Tests for validate_shock_simple function."""
 
-    def test_not_implemented(self):
-        """Test validate_shock_simple raises NotImplementedError."""
+    def test_simple_shock_classified_correctly(self):
+        """Test that a simple shock (single event) is classified as simple.
+
+        Per MIL-STD-810H: A simple shock has three characteristic regions:
+        pre-shock noise floor, shock event, post-shock noise floor.
+        """
         from shock_pulse_analysis.core.validators import validate_shock_simple
 
-        signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            validate_shock_simple(signal, sample_rate=102400)
+        sample_rate = 10000.0
+        duration = 1.0
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
 
-    # TODO: Add tests when implemented
+        # Create a simple shock: noise -> single decaying impulse -> noise
+        np.random.seed(42)
+        noise_level = 0.01
+        signal = np.random.randn(n_samples) * noise_level
+
+        # Add single shock event around t=0.3s
+        shock_center = 0.3
+        shock_duration = 0.1
+        shock_mask = np.abs(t - shock_center) < shock_duration / 2
+        shock_amplitude = 10.0
+        decay = np.exp(-50 * np.abs(t - shock_center))
+        signal += shock_amplitude * np.sin(2 * np.pi * 100 * t) * decay * shock_mask
+
+        is_simple, message = validate_shock_simple(signal, sample_rate)
+
+        self.assertTrue(is_simple)
+        self.assertIn("simple", message.lower())
+
+    def test_complex_shock_classified_correctly(self):
+        """Test that a complex shock (multiple events) is not classified as simple."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        sample_rate = 10000.0
+        duration = 1.0
+        n_samples = int(sample_rate * duration)
+        t = np.arange(n_samples) / sample_rate
+
+        # Create a complex shock: multiple distinct shock events
+        np.random.seed(42)
+        noise_level = 0.01
+        signal = np.random.randn(n_samples) * noise_level
+
+        # Add multiple shock events at different times
+        shock_amplitude = 10.0
+        for shock_time in [0.2, 0.5, 0.8]:
+            decay = np.exp(-30 * np.abs(t - shock_time))
+            signal += shock_amplitude * np.sin(2 * np.pi * 100 * t) * decay
+
+        is_simple, message = validate_shock_simple(signal, sample_rate)
+
+        self.assertFalse(is_simple)
+        self.assertIn("complex", message.lower())
+
+    def test_with_precomputed_intervals(self):
+        """Test validation with pre-computed intervals provided."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        sample_rate = 10000.0
+        n_samples = 10000
+
+        np.random.seed(42)
+        signal = np.random.randn(n_samples) * 0.01
+
+        # Provide intervals dictionary
+        intervals = {
+            "t_pre_end": 0.2,
+            "t_e_start": 0.2,
+            "t_e_end": 0.4,
+            "t_post_start": 0.4,
+        }
+
+        is_simple, message = validate_shock_simple(
+            signal, sample_rate, intervals=intervals
+        )
+
+        # Should return a result (either simple or not)
+        self.assertIsInstance(is_simple, bool)
+        self.assertIsInstance(message, str)
+
+    def test_returns_tuple(self):
+        """Test that function returns (bool, str) tuple."""
+        from shock_pulse_analysis.core.validators import validate_shock_simple
+
+        np.random.seed(42)
+        signal = np.random.randn(1000)
+
+        result = validate_shock_simple(signal, sample_rate=10000.0)
+
+        self.assertIsInstance(result, tuple)
+        self.assertEqual(len(result), 2)
+        self.assertIsInstance(result[0], bool)
+        self.assertIsInstance(result[1], str)
 
 
 if __name__ == "__main__":
