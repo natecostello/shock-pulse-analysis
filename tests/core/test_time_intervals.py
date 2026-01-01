@@ -604,15 +604,145 @@ class TestIdentifyTPost(unittest.TestCase):
 class TestComputeAllIntervals(unittest.TestCase):
     """Tests for compute_all_intervals function."""
 
-    def test_not_implemented(self):
-        """Test compute_all_intervals raises NotImplementedError."""
+    def _create_simple_shock_signal(
+        self, sample_rate=10000, t_pre=0.1, t_shock=0.05, t_post=0.2
+    ):
+        """Create a simple shock signal for testing.
+
+        Returns signal with pre-shock noise, shock pulse, and post-shock decay.
+        """
+        noise_std = 0.01
+
+        # Pre-shock noise
+        pre_samples = int(t_pre * sample_rate)
+        pre_shock = np.random.randn(pre_samples) * noise_std
+
+        # Shock pulse: decaying sinusoid
+        shock_samples = int(t_shock * sample_rate)
+        t = np.linspace(0, t_shock, shock_samples)
+        shock = 50 * np.exp(-t * 30) * np.sin(2 * np.pi * 200 * t)
+
+        # Post-shock decay to noise floor
+        post_samples = int(t_post * sample_rate)
+        t_post_arr = np.linspace(0, t_post, post_samples)
+        post_shock = 5 * np.exp(-t_post_arr * 20)
+        # Add noise to post-shock
+        post_shock += np.random.randn(post_samples) * noise_std
+
+        signal = np.concatenate([pre_shock, shock, post_shock])
+        return signal, noise_std
+
+    def test_returns_shock_intervals_dataclass(self):
+        """Test that compute_all_intervals returns ShockIntervals."""
+        from shock_pulse_analysis.core.time_intervals import (
+            ShockIntervals,
+            compute_all_intervals,
+        )
+
+        signal, _ = self._create_simple_shock_signal()
+        sample_rate = 10000
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        self.assertIsInstance(result, ShockIntervals)
+
+    def test_identifies_all_intervals(self):
+        """Test that all four time intervals are identified."""
         from shock_pulse_analysis.core.time_intervals import compute_all_intervals
 
-        signal = np.random.randn(10000)
-        with self.assertRaises(NotImplementedError):
-            compute_all_intervals(signal, sample_rate=102400)
+        signal, _ = self._create_simple_shock_signal()
+        sample_rate = 10000
 
-    # TODO: Add tests when implemented
+        result = compute_all_intervals(signal, sample_rate)
+
+        # All intervals should be positive
+        self.assertGreater(result.t_pre, 0)
+        self.assertGreater(result.t_e, 0)
+        self.assertGreater(result.t_E, 0)
+        self.assertGreater(result.t_post, 0)
+
+    def test_t_pre_close_to_expected(self):
+        """Test T_pre is approximately correct."""
+        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+
+        signal, _ = self._create_simple_shock_signal(t_pre=0.1)
+        sample_rate = 10000
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # T_pre should be close to 0.1s
+        self.assertAlmostEqual(result.t_pre, 0.1, delta=0.02)
+
+    def test_t_E_within_t_e(self):
+        """Test that T_E is contained within T_e."""
+        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+
+        signal, _ = self._create_simple_shock_signal()
+        sample_rate = 10000
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # T_E should be less than or equal to T_e
+        self.assertLessEqual(result.t_E, result.t_e)
+        # T_E start should be at or after T_pre end
+        self.assertGreaterEqual(result.t_E_start_idx, result.t_pre_idx)
+        # T_E end should be at or before T_e end
+        self.assertLessEqual(result.t_E_end_idx, result.t_e_idx)
+
+    def test_includes_peak_info(self):
+        """Test that peak amplitude and index are included."""
+        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+
+        signal, _ = self._create_simple_shock_signal()
+        sample_rate = 10000
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # Peak amplitude should be positive
+        self.assertGreater(result.peak_amplitude, 0)
+        # Peak index should be within shock region
+        self.assertGreaterEqual(result.peak_idx, result.t_pre_idx)
+
+    def test_config_override_crest_factor(self):
+        """Test config can override crest factor."""
+        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+
+        signal, _ = self._create_simple_shock_signal()
+        sample_rate = 10000
+
+        # Default CF
+        result_default = compute_all_intervals(signal, sample_rate)
+
+        # Custom CF
+        config = {"crest_factor": 5.0}
+        result_custom = compute_all_intervals(signal, sample_rate, config=config)
+
+        # Different CF should yield different T_E (usually)
+        self.assertEqual(result_custom.crest_factor, 5.0)
+
+    def test_raises_on_empty_signal(self):
+        """Test raises ValueError on empty signal."""
+        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+
+        with self.assertRaises(ValueError):
+            compute_all_intervals(np.array([]), sample_rate=10000)
+
+    def test_indices_are_consistent(self):
+        """Test that indices form a consistent timeline."""
+        from shock_pulse_analysis.core.time_intervals import compute_all_intervals
+
+        signal, _ = self._create_simple_shock_signal()
+        sample_rate = 10000
+
+        result = compute_all_intervals(signal, sample_rate)
+
+        # Timeline: 0 -> t_pre_idx -> t_e_idx -> end
+        self.assertGreater(result.t_pre_idx, 0)  # Some pre-shock
+        self.assertGreater(result.t_e_idx, result.t_pre_idx)  # Shock after pre
+
+        # T_E should be within shock region
+        self.assertGreaterEqual(result.t_E_start_idx, result.t_pre_idx)
+        self.assertLessEqual(result.t_E_end_idx, result.t_e_idx)
 
 
 if __name__ == "__main__":
