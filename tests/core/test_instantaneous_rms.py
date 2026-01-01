@@ -10,24 +10,67 @@ import numpy as np
 class TestComputeInstantaneousRMS(unittest.TestCase):
     """Tests for compute_instantaneous_rms function."""
 
-    def test_not_implemented(self):
-        """Test compute_instantaneous_rms raises NotImplementedError."""
+    def test_irms_equals_absolute_value(self):
+        """Test IRMS equals absolute value per MIL-STD-810H definition."""
+        from shock_pulse_analysis.core.instantaneous_rms import (
+            compute_instantaneous_rms,
+        )
+
+        # a_irms(t) = sqrt(a²(t)) = |a(t)|
+        signal = np.array([-5.0, -3.0, 0.0, 2.0, 4.0])
+        irms = compute_instantaneous_rms(signal, remove_dc=False)
+
+        expected = np.array([5.0, 3.0, 0.0, 2.0, 4.0])
+        np.testing.assert_array_almost_equal(irms, expected)
+
+    def test_irms_removes_dc_offset(self):
+        """Test DC offset removal before IRMS computation."""
+        from shock_pulse_analysis.core.instantaneous_rms import (
+            compute_instantaneous_rms,
+        )
+
+        # Signal with DC offset of 10
+        dc_offset = 10.0
+        signal = np.array([-2.0, -1.0, 0.0, 1.0, 2.0]) + dc_offset
+
+        irms = compute_instantaneous_rms(signal, remove_dc=True)
+
+        # After DC removal: [-2, -1, 0, 1, 2] -> |.| = [2, 1, 0, 1, 2]
+        expected = np.array([2.0, 1.0, 0.0, 1.0, 2.0])
+        np.testing.assert_array_almost_equal(irms, expected)
+
+    def test_irms_preserves_length(self):
+        """Test output has same length as input."""
         from shock_pulse_analysis.core.instantaneous_rms import (
             compute_instantaneous_rms,
         )
 
         signal = np.random.randn(1000)
-        with self.assertRaises(NotImplementedError):
-            compute_instantaneous_rms(signal)
+        irms = compute_instantaneous_rms(signal)
 
-    # TODO: Add tests when implemented
-    # def test_irms_basic(self):
-    #     """Test basic IRMS computation (should equal abs value)."""
-    #     pass
-    #
-    # def test_dc_removal(self):
-    #     """Test DC removal option."""
-    #     pass
+        self.assertEqual(len(irms), len(signal))
+
+    def test_irms_always_non_negative(self):
+        """Test IRMS values are always non-negative."""
+        from shock_pulse_analysis.core.instantaneous_rms import (
+            compute_instantaneous_rms,
+        )
+
+        np.random.seed(42)
+        signal = np.random.randn(1000) * 10  # Large range
+
+        irms = compute_instantaneous_rms(signal)
+
+        self.assertTrue(np.all(irms >= 0))
+
+    def test_irms_empty_signal_raises(self):
+        """Test empty signal raises ValueError."""
+        from shock_pulse_analysis.core.instantaneous_rms import (
+            compute_instantaneous_rms,
+        )
+
+        with self.assertRaises(ValueError):
+            compute_instantaneous_rms(np.array([]))
 
 
 class TestFindPeakIRMS(unittest.TestCase):
