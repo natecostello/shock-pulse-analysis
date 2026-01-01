@@ -123,8 +123,9 @@ class TestIntegrateSignal(unittest.TestCase):
         sample_rate = 1000.0
         signal = np.array([0.0, 1.0, 2.0, 3.0, 4.0])
 
-        result = integrate_signal(signal, sample_rate, method="cumtrapz",
-                                  remove_dc=False)
+        result = integrate_signal(
+            signal, sample_rate, method="cumtrapz", remove_dc=False
+        )
 
         # Trapezoidal: areas = [0.5, 1.5, 2.5, 3.5] / sample_rate
         # Cumulative: [0.0005, 0.002, 0.0045, 0.008]
@@ -241,9 +242,7 @@ class TestApplyHighpassFilter(unittest.TestCase):
         # Signal should be largely preserved (correlation should be high)
         # Trim edges to avoid filter transient effects
         trim = 500
-        correlation = np.corrcoef(
-            signal[trim:-trim], filtered[trim:-trim]
-        )[0, 1]
+        correlation = np.corrcoef(signal[trim:-trim], filtered[trim:-trim])[0, 1]
         self.assertGreater(correlation, 0.9)
 
     def test_filter_order_parameter(self):

@@ -52,9 +52,7 @@ def remove_dc_offset(
 
     valid_methods = ["mean", "median", "linear"]
     if method not in valid_methods:
-        raise ValueError(
-            f"Invalid method '{method}'. Must be one of {valid_methods}."
-        )
+        raise ValueError(f"Invalid method '{method}'. Must be one of {valid_methods}.")
 
     if method == "mean":
         return signal - np.mean(signal)
