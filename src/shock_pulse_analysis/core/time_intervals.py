@@ -246,8 +246,46 @@ def identify_t_E(
         >>> t_E, start, end, thresh = identify_t_E(signal, fs, pre_idx, e_idx)
         >>> print(f"Energy concentration: {t_E:.3f} s ({start} to {end})")
     """
-    # TODO: Implement T_E identification
-    raise NotImplementedError("T_E identification not yet implemented")
+    # Extract shock region (T_e interval)
+    shock_region = signal[t_pre_idx:t_e_idx]
+
+    if shock_region.size == 0:
+        return 0.0, t_pre_idx, t_pre_idx, 0.0
+
+    # Compute instantaneous RMS (|a(t)|) per MIL-STD-810H
+    irms = np.abs(shock_region)
+
+    # Find peak amplitude (A_pk)
+    peak_amplitude = np.max(irms)
+
+    if peak_amplitude == 0:
+        return 0.0, t_pre_idx, t_pre_idx, 0.0
+
+    # Compute threshold: |A_pk| / CF
+    threshold = peak_amplitude / crest_factor
+
+    # Find samples where |signal| exceeds threshold
+    above_threshold = irms > threshold
+    above_indices = np.where(above_threshold)[0]
+
+    if len(above_indices) == 0:
+        # No samples above threshold - return zero duration
+        # This can happen if CF is very low (close to 1)
+        return 0.0, t_pre_idx, t_pre_idx, threshold
+
+    # T_E is the minimum contiguous interval containing ALL above-threshold
+    # samples. This is simply from the first to the last above-threshold index.
+    first_above = above_indices[0]
+    last_above = above_indices[-1]
+
+    # Convert to absolute indices
+    t_E_start_idx = t_pre_idx + first_above
+    t_E_end_idx = t_pre_idx + last_above + 1  # +1 for inclusive end
+
+    # Calculate T_E duration
+    t_E_duration = (t_E_end_idx - t_E_start_idx) / sample_rate
+
+    return t_E_duration, int(t_E_start_idx), int(t_E_end_idx), float(threshold)
 
 
 def identify_t_post(
