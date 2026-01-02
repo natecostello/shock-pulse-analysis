@@ -17,6 +17,7 @@ from shock_pulse_analysis.utils.data_io import (
 )
 from shock_pulse_analysis.utils.plotting import (
     plot_all_intervals,
+    plot_analysis_summary,
     plot_instantaneous_rms,
     plot_signal_overview,
     plot_validation_results,
@@ -54,4 +55,5 @@ __all__ = [
     "plot_instantaneous_rms",
     "plot_all_intervals",
     "plot_validation_results",
+    "plot_analysis_summary",
 ]
