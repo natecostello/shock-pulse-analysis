@@ -355,5 +355,89 @@ class TestShockPulseAnalyzer(unittest.TestCase):
         self.assertGreater(results.crest_factor, 0)
 
 
+class TestPlotResults(unittest.TestCase):
+    """Tests for ShockPulseAnalyzer.plot_results method."""
+
+    def setUp(self):
+        """Set up test fixtures."""
+        # Use non-interactive backend
+        import matplotlib
+
+        matplotlib.use("Agg")
+
+        np.random.seed(42)
+        self.sample_rate = 10000
+
+        # Create synthetic shock
+        pre_samples = 200
+        pre_noise = np.random.randn(pre_samples) * 0.01
+
+        shock_samples = 500
+        t_shock = np.linspace(0, 0.05, shock_samples)
+        shock = 100 * np.exp(-50 * t_shock) * np.sin(2 * np.pi * 500 * t_shock)
+
+        post_samples = 300
+        post_noise = np.random.randn(post_samples) * 0.02
+
+        self.signal = np.concatenate([pre_noise, shock, post_noise])
+
+    def tearDown(self):
+        """Clean up matplotlib figures."""
+        import matplotlib.pyplot as plt
+
+        plt.close("all")
+
+    def test_plot_results_returns_figure(self):
+        """Test plot_results returns a matplotlib figure."""
+        import matplotlib.pyplot as plt
+
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        results = analyzer.analyze_shock(self.signal, self.sample_rate)
+
+        fig = analyzer.plot_results(self.signal, self.sample_rate, results)
+        self.assertIsInstance(fig, plt.Figure)
+
+    def test_plot_results_has_multiple_panels(self):
+        """Test plot has multiple subplots/panels."""
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        results = analyzer.analyze_shock(self.signal, self.sample_rate)
+
+        fig = analyzer.plot_results(self.signal, self.sample_rate, results)
+        self.assertGreaterEqual(len(fig.get_axes()), 2)
+
+    def test_plot_results_saves_to_file(self):
+        """Test plot_results saves to file when output_path provided."""
+        import tempfile
+        from pathlib import Path
+
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        results = analyzer.analyze_shock(self.signal, self.sample_rate)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_path = Path(tmpdir) / "results.png"
+            _ = analyzer.plot_results(
+                self.signal, self.sample_rate, results, output_path=str(output_path)
+            )
+            self.assertTrue(output_path.exists())
+
+    def test_plot_results_with_different_signals(self):
+        """Test plot_results works with various signal types."""
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+
+        # Test with longer signal
+        long_signal = np.concatenate([self.signal, self.signal])
+        results = analyzer.analyze_shock(long_signal, self.sample_rate)
+        _ = analyzer.plot_results(long_signal, self.sample_rate, results)
+        # If we get here without exception, test passes
+
+
 if __name__ == "__main__":
     unittest.main()

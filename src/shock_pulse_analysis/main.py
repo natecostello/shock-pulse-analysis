@@ -14,6 +14,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Optional, Union
 
+import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
@@ -319,8 +320,13 @@ class ShockPulseAnalyzer:
         sample_rate: float,
         results: AnalysisResults,
         output_path: Optional[str] = None,
-    ) -> Any:
+    ) -> plt.Figure:
         """Generate visualization plots for analysis results.
+
+        Creates a comprehensive multi-panel figure showing:
+        - Signal with time interval markers
+        - Instantaneous RMS (linear and dB scales)
+        - Summary of key metrics
 
         Args:
             signal: Original signal data.
@@ -331,5 +337,40 @@ class ShockPulseAnalyzer:
         Returns:
             Matplotlib figure object.
         """
-        # TODO: Implement plotting
-        raise NotImplementedError("Plotting not yet implemented")
+        from shock_pulse_analysis.utils.plotting import plot_analysis_summary
+
+        # Compute IRMS for plotting
+        irms = compute_instantaneous_rms(signal, sample_rate)
+
+        # Build intervals dict from results
+        intervals = {
+            "t_pre": results.t_pre,
+            "t_e": results.t_e,
+            "t_E": results.t_E,
+            "t_post": results.t_post,
+            "t_pre_end_idx": results.t_pre_idx,
+            "t_e_start_idx": results.t_pre_idx,
+            "t_e_end_idx": results.t_e_idx,
+            "t_E_start_idx": results.t_E_start_idx,
+            "t_E_end_idx": results.t_E_end_idx,
+            "peak_amplitude": results.peak_amplitude,
+            "crest_factor": results.crest_factor,
+        }
+
+        # Build validation results dict
+        validation_results = {
+            "velocity_valid": results.validation_passed,
+            "displacement_valid": results.validation_passed,
+            "signal_valid": results.validation_passed,
+        }
+
+        fig = plot_analysis_summary(
+            signal=signal,
+            sample_rate=sample_rate,
+            intervals=intervals,
+            irms=irms,
+            validation_results=validation_results,
+            output_path=output_path,
+        )
+
+        return fig
