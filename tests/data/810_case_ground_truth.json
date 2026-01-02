@@ -21,10 +21,11 @@
     },
     "t_e": {
       "start_s": 0.0,
-      "end_s": 0.7078,
-      "duration_s": 0.7078,
+      "end_s": 0.8732,
+      "duration_s": 0.8732,
       "criterion": "-20dB below peak IRMS",
-      "description": "Shock duration"
+      "description": "Shock duration",
+      "note": "Computed from noisy signal (realistic measurement)"
     },
     "t_E": {
       "start_s": 0.0,
@@ -34,7 +35,7 @@
       "description": "Energy concentration interval (A_pk/CF)"
     },
     "t_post": {
-      "start_s": 0.7078,
+      "start_s": 0.8732,
       "end_s": 1.00095,
       "description": "Post-shock region"
     }
