@@ -99,69 +99,260 @@ class TestShockPulseAnalyzer(unittest.TestCase):
 
         self.assertEqual(analyzer.config.threshold_multiplier, 6.0)
 
-    def test_analyze_shock_not_implemented(self):
-        """Test analyze_shock raises NotImplementedError."""
+    def test_analyze_shock_synthetic_signal(self):
+        """Test analyze_shock with synthetic shock signal."""
         from shock_pulse_analysis.main import ShockPulseAnalyzer
 
         analyzer = ShockPulseAnalyzer()
-        signal = np.random.randn(10000)
 
-        with self.assertRaises(NotImplementedError):
-            analyzer.analyze_shock(signal, sample_rate=102400)
+        # Create synthetic shock signal with clearer noise/shock separation
+        sample_rate = 102400
+        duration = 0.1  # 100 ms total
+        t = np.arange(0, duration, 1 / sample_rate)
 
-    def test_generate_report_not_implemented(self):
-        """Test generate_report raises NotImplementedError."""
+        # Pre-shock noise (first 10ms) - very low amplitude
+        pre_noise = np.random.randn(int(0.01 * sample_rate)) * 0.001
+
+        # Shock pulse (damped sine, ~20ms) - high amplitude
+        shock_duration = 0.02
+        shock_t = np.arange(0, shock_duration, 1 / sample_rate)
+        shock = 100 * np.exp(-100 * shock_t) * np.sin(2 * np.pi * 500 * shock_t)
+
+        # Post-shock noise (remaining time) - low amplitude
+        post_length = len(t) - len(pre_noise) - len(shock)
+        post_noise = np.random.randn(post_length) * 0.002
+
+        signal = np.concatenate([pre_noise, shock, post_noise])
+
+        results = analyzer.analyze_shock(signal, sample_rate=sample_rate)
+
+        # Verify results structure
+        self.assertGreater(results.t_pre, 0)
+        self.assertGreater(results.t_e, 0)
+        self.assertGreater(results.t_E, 0)
+        self.assertGreaterEqual(results.t_post, 0)
+        self.assertGreater(results.peak_amplitude, 50)  # Should detect ~100G peak
+        self.assertGreater(results.snr_db, 60)  # Should have good SNR with low noise
+
+    def test_analyze_shock_validates_input(self):
+        """Test that analyze_shock validates input parameters."""
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+
+        # Empty signal should raise ValueError
+        with self.assertRaises(ValueError):
+            analyzer.analyze_shock(np.array([]), sample_rate=102400)
+
+        # Invalid sample rate should raise ValueError
+        with self.assertRaises(ValueError):
+            analyzer.analyze_shock(np.random.randn(1000), sample_rate=0)
+
+        with self.assertRaises(ValueError):
+            analyzer.analyze_shock(np.random.randn(1000), sample_rate=-100)
+
+    def test_analyze_shock_with_time_array(self):
+        """Test analyze_shock accepts optional time array."""
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        sample_rate = 10000
+        duration = 0.1  # 100 ms total
+        t = np.arange(0, duration, 1 / sample_rate)
+
+        # Pre-shock noise region (first 20ms = 20%)
+        pre_samples = int(0.02 * sample_rate)
+        pre_noise = np.random.randn(pre_samples) * 0.001
+
+        # Simple decaying shock
+        shock_t = np.arange(0, duration - 0.02, 1 / sample_rate)
+        shock = 50 * np.exp(-100 * shock_t) * np.sin(2 * np.pi * 500 * shock_t)
+
+        # Post-shock - pad to match time array
+        post_samples = len(t) - len(pre_noise) - len(shock)
+        if post_samples > 0:
+            post_noise = np.random.randn(post_samples) * 0.002
+            signal = np.concatenate([pre_noise, shock, post_noise])
+        else:
+            signal = np.concatenate([pre_noise, shock])[: len(t)]
+
+        results = analyzer.analyze_shock(signal, sample_rate=sample_rate, time=t)
+
+        self.assertIsNotNone(results)
+        self.assertGreater(results.t_e, 0)
+
+    def test_generate_report_json(self):
+        """Test generate_report produces valid JSON."""
+        import json
+
         from shock_pulse_analysis.main import AnalysisResults, ShockPulseAnalyzer
 
         analyzer = ShockPulseAnalyzer()
-        # Create minimal results for testing
         results = AnalysisResults(
-            t_pre=0.1,
-            t_e=0.05,
-            t_E=0.02,
-            t_post=0.5,
-            t_pre_idx=10000,
-            t_e_idx=15000,
-            t_E_start_idx=10500,
-            t_E_end_idx=12500,
-            noise_floor_pre=0.001,
-            noise_floor_post=0.002,
+            t_pre=0.01,
+            t_e=0.02,
+            t_E=0.01,
+            t_post=0.05,
+            t_pre_idx=1024,
+            t_e_idx=3072,
+            t_E_start_idx=1500,
+            t_E_end_idx=2500,
+            noise_floor_pre=0.01,
+            noise_floor_post=0.015,
             peak_amplitude=100.0,
-            peak_time=0.11,
-            crest_factor=5.0,
-            snr_db=65.0,
+            peak_time=0.015,
+            crest_factor=4.5,
+            snr_db=60.0,
             validation_passed=True,
         )
 
-        with self.assertRaises(NotImplementedError):
-            analyzer.generate_report(results)
+        report = analyzer.generate_report(results, output_format="json")
 
-    def test_plot_results_not_implemented(self):
-        """Test plot_results raises NotImplementedError."""
+        # Should be valid JSON string
+        self.assertIsInstance(report, str)
+        parsed = json.loads(report)
+        self.assertIn("t_pre", parsed)
+        self.assertIn("t_e", parsed)
+        self.assertIn("peak_amplitude", parsed)
+
+    def test_generate_report_dict(self):
+        """Test generate_report produces dictionary."""
         from shock_pulse_analysis.main import AnalysisResults, ShockPulseAnalyzer
 
         analyzer = ShockPulseAnalyzer()
-        signal = np.random.randn(10000)
         results = AnalysisResults(
-            t_pre=0.1,
-            t_e=0.05,
-            t_E=0.02,
-            t_post=0.5,
-            t_pre_idx=10000,
-            t_e_idx=15000,
-            t_E_start_idx=10500,
-            t_E_end_idx=12500,
-            noise_floor_pre=0.001,
-            noise_floor_post=0.002,
+            t_pre=0.01,
+            t_e=0.02,
+            t_E=0.01,
+            t_post=0.05,
+            t_pre_idx=1024,
+            t_e_idx=3072,
+            t_E_start_idx=1500,
+            t_E_end_idx=2500,
+            noise_floor_pre=0.01,
+            noise_floor_post=0.015,
             peak_amplitude=100.0,
-            peak_time=0.11,
-            crest_factor=5.0,
-            snr_db=65.0,
+            peak_time=0.015,
+            crest_factor=4.5,
+            snr_db=60.0,
             validation_passed=True,
         )
 
-        with self.assertRaises(NotImplementedError):
-            analyzer.plot_results(signal, 102400, results)
+        report = analyzer.generate_report(results, output_format="dict")
+
+        self.assertIsInstance(report, dict)
+        self.assertEqual(report["t_pre"], 0.01)
+        self.assertEqual(report["peak_amplitude"], 100.0)
+
+    def test_generate_report_csv(self):
+        """Test generate_report produces CSV string."""
+        from shock_pulse_analysis.main import AnalysisResults, ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        results = AnalysisResults(
+            t_pre=0.01,
+            t_e=0.02,
+            t_E=0.01,
+            t_post=0.05,
+            t_pre_idx=1024,
+            t_e_idx=3072,
+            t_E_start_idx=1500,
+            t_E_end_idx=2500,
+            noise_floor_pre=0.01,
+            noise_floor_post=0.015,
+            peak_amplitude=100.0,
+            peak_time=0.015,
+            crest_factor=4.5,
+            snr_db=60.0,
+            validation_passed=True,
+        )
+
+        report = analyzer.generate_report(results, output_format="csv")
+
+        self.assertIsInstance(report, str)
+        self.assertIn("t_pre", report)
+        self.assertIn("\n", report)  # Has header and values
+
+    def test_generate_report_invalid_format(self):
+        """Test generate_report raises error for invalid format."""
+        from shock_pulse_analysis.main import AnalysisResults, ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        results = AnalysisResults(
+            t_pre=0.01,
+            t_e=0.02,
+            t_E=0.01,
+            t_post=0.05,
+            t_pre_idx=1024,
+            t_e_idx=3072,
+            t_E_start_idx=1500,
+            t_E_end_idx=2500,
+            noise_floor_pre=0.01,
+            noise_floor_post=0.015,
+            peak_amplitude=100.0,
+            peak_time=0.015,
+            crest_factor=4.5,
+            snr_db=60.0,
+            validation_passed=True,
+        )
+
+        with self.assertRaises(ValueError):
+            analyzer.generate_report(results, output_format="invalid")
+
+    def test_analyze_shock_low_snr_warning(self):
+        """Test that low SNR triggers validation warning."""
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        sample_rate = 10000
+        duration = 0.1
+
+        # Create signal with low SNR (high noise relative to signal)
+        pre_samples = int(0.02 * sample_rate)
+        pre_noise = np.random.randn(pre_samples) * 1.0  # High noise
+
+        shock_t = np.arange(0, 0.03, 1 / sample_rate)
+        shock = 10 * np.exp(-100 * shock_t) * np.sin(2 * np.pi * 500 * shock_t)
+
+        post_samples = int(duration * sample_rate) - len(pre_noise) - len(shock)
+        post_noise = np.random.randn(post_samples) * 1.0
+
+        signal = np.concatenate([pre_noise, shock, post_noise])
+
+        results = analyzer.analyze_shock(signal, sample_rate=sample_rate)
+
+        # Should have validation message about SNR
+        self.assertTrue(
+            any("SNR" in msg for msg in results.validation_messages)
+            or results.snr_db < 60
+        )
+
+    def test_analyze_shock_short_signal(self):
+        """Test analysis with short shock region (uses simple CF)."""
+        from shock_pulse_analysis.main import ShockPulseAnalyzer
+
+        analyzer = ShockPulseAnalyzer()
+        sample_rate = 10000
+
+        # Create very short signal where shock region < 100 samples
+        pre_samples = 50
+        pre_noise = np.random.randn(pre_samples) * 0.001
+
+        # Very short shock (50 samples)
+        shock = (
+            100
+            * np.exp(-np.linspace(0, 5, 50))
+            * np.sin(np.linspace(0, 10 * np.pi, 50))
+        )
+
+        post_noise = np.random.randn(100) * 0.002
+        signal = np.concatenate([pre_noise, shock, post_noise])
+
+        results = analyzer.analyze_shock(signal, sample_rate=sample_rate)
+
+        # Should still produce results
+        self.assertIsNotNone(results)
+        self.assertGreater(results.crest_factor, 0)
 
 
 if __name__ == "__main__":

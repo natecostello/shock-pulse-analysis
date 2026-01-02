@@ -10,12 +10,26 @@ Classes:
     AnalysisConfig: Configuration options for analysis.
 """
 
-from dataclasses import dataclass, field
+import json
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Optional, Union
 
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+
+from shock_pulse_analysis.core.crest_factor import (
+    compute_crest_factor,
+    compute_maximum_crest_factor,
+)
+from shock_pulse_analysis.core.instantaneous_rms import compute_instantaneous_rms
+from shock_pulse_analysis.core.noise_floor import detect_noise_floor
+from shock_pulse_analysis.core.time_intervals import (
+    identify_t_e,
+    identify_t_E,
+    identify_t_pre,
+)
+from shock_pulse_analysis.core.validators import validate_signal_properties
 
 
 @dataclass
@@ -135,8 +149,140 @@ class ShockPulseAnalyzer:
             ValueError: If signal is empty or sample_rate is invalid.
             InvalidSignalError: If signal fails validation checks.
         """
-        # TODO: Implement full analysis pipeline
-        raise NotImplementedError("Analysis pipeline not yet implemented")
+        # Validate inputs
+        signal_arr = np.asarray(signal, dtype=np.float64)
+        if signal_arr.size == 0:
+            raise ValueError("Signal array cannot be empty")
+        if sample_rate <= 0:
+            raise ValueError(f"Sample rate must be positive, got {sample_rate}")
+
+        # Validate signal
+        validate_signal_properties(signal_arr, sample_rate)
+
+        # Generate time array if not provided
+        if time is None:
+            time = np.arange(len(signal_arr)) / sample_rate
+
+        # Step 1: Detect noise floor from beginning of signal
+        # Use first 5% of signal for initial noise estimate (typical pre-shock region)
+        # This assumes pre-shock noise is at least 5% of total signal length
+        initial_samples = max(100, int(0.05 * len(signal_arr)))
+        noise_floor_pre, _ = detect_noise_floor(
+            signal_arr[:initial_samples],
+            sample_rate,
+            method=self.config.noise_floor_method,
+        )
+
+        # Step 2: Compute instantaneous RMS (useful for analysis/visualization)
+        # Note: Stored in metadata for potential use in plotting/further analysis
+        irms = compute_instantaneous_rms(signal_arr, remove_dc=True)
+
+        # Step 3: Find shock onset (end of T_pre) using identify_t_pre
+        t_pre_duration, shock_start_idx = identify_t_pre(
+            signal_arr,
+            sample_rate,
+            noise_floor_level=noise_floor_pre,
+            threshold_multiplier=self.config.threshold_multiplier,
+        )
+
+        # Step 4: Find shock termination (end of T_e) using identify_t_e
+        t_e_duration, shock_end_idx = identify_t_e(
+            signal_arr,
+            sample_rate,
+            t_pre_idx=shock_start_idx,
+            noise_floor_level=noise_floor_pre,
+            decay_db=self.config.decay_db,
+        )
+
+        # Step 5: Detect post-shock noise floor
+        post_start = min(shock_end_idx + int(0.001 * sample_rate), len(signal_arr) - 1)
+        if post_start < len(signal_arr) - 100:
+            noise_floor_post, _ = detect_noise_floor(
+                signal_arr[post_start:],
+                sample_rate,
+                method=self.config.noise_floor_method,
+            )
+        else:
+            noise_floor_post = noise_floor_pre  # Fallback if not enough post-shock data
+
+        # Step 6: Find T_E (energy concentration interval) using identify_t_E
+        t_E_duration, t_E_start_idx, t_E_end_idx, _ = identify_t_E(
+            signal_arr,
+            sample_rate,
+            t_pre_idx=shock_start_idx,
+            t_e_idx=shock_end_idx,
+            crest_factor=self.config.crest_factor_default,
+        )
+
+        # Step 7: Compute crest factor
+        shock_signal = signal_arr[shock_start_idx:shock_end_idx]
+        if len(shock_signal) > 100:
+            try:
+                crest_factor, _ = compute_maximum_crest_factor(
+                    shock_signal,
+                    sample_rate,
+                    t_e_duration=t_e_duration,
+                    num_intervals=self.config.num_cf_intervals,
+                )
+            except ValueError:
+                # Fallback to simple CF if signal too short for intervals
+                crest_factor = float(compute_crest_factor(shock_signal))
+        elif len(shock_signal) > 0:
+            crest_factor = float(compute_crest_factor(shock_signal))
+        else:
+            crest_factor = self.config.crest_factor_default
+
+        # Compute T_post
+        t_post = (len(signal_arr) - shock_end_idx) / sample_rate
+
+        # Find peak
+        peak_idx = int(np.argmax(np.abs(signal_arr)))
+        peak_amplitude = float(np.abs(signal_arr[peak_idx]))
+        peak_time = float(time[peak_idx])
+
+        # Compute SNR
+        if noise_floor_pre > 0:
+            snr_db = float(20 * np.log10(peak_amplitude / noise_floor_pre))
+        else:
+            snr_db = float("inf")
+
+        # Validation
+        validation_passed = True
+        validation_messages = []
+
+        if snr_db < 60:
+            validation_messages.append(
+                f"SNR ({snr_db:.1f} dB) below recommended 60 dB threshold"
+            )
+
+        if t_E_duration > t_e_duration:
+            validation_messages.append("T_E exceeds T_e - check interval detection")
+            validation_passed = False
+
+        return AnalysisResults(
+            t_pre=t_pre_duration,
+            t_e=t_e_duration,
+            t_E=t_E_duration,
+            t_post=t_post,
+            t_pre_idx=shock_start_idx,
+            t_e_idx=shock_end_idx,
+            t_E_start_idx=t_E_start_idx,
+            t_E_end_idx=t_E_end_idx,
+            noise_floor_pre=noise_floor_pre,
+            noise_floor_post=noise_floor_post,
+            peak_amplitude=peak_amplitude,
+            peak_time=peak_time,
+            crest_factor=crest_factor,
+            snr_db=snr_db,
+            validation_passed=validation_passed,
+            validation_messages=validation_messages,
+            metadata={
+                "sample_rate": sample_rate,
+                "signal_length": len(signal_arr),
+                "irms_peak": float(np.max(irms)),
+                "config": asdict(self.config),
+            },
+        )
 
     def generate_report(
         self,
@@ -152,8 +298,20 @@ class ShockPulseAnalyzer:
         Returns:
             Formatted report as string or dictionary.
         """
-        # TODO: Implement report generation
-        raise NotImplementedError("Report generation not yet implemented")
+        # Convert results to dictionary
+        result_dict = asdict(results)
+
+        if output_format == "dict":
+            return result_dict
+        elif output_format == "json":
+            return json.dumps(result_dict, indent=2, default=str)
+        elif output_format == "csv":
+            # Return as CSV-formatted string (header + values)
+            keys = list(result_dict.keys())
+            values = [str(result_dict[k]) for k in keys]
+            return ",".join(keys) + "\n" + ",".join(values)
+        else:
+            raise ValueError(f"Unknown output format: {output_format}")
 
     def plot_results(
         self,
