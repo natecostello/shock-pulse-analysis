@@ -947,6 +947,31 @@ Before proceeding with implementation, the following interpretation questions fr
 
 ---
 
+### Phase 10.1: Main API - plot_results Integration
+**Priority**: MEDIUM  
+**Estimated Duration**: 1 hour  
+**Depends On**: Phase 9 (Plotting utilities must be implemented first)
+
+#### Method to Implement:
+
+**`plot_results(signal, sample_rate, results, output_path=None)`**
+- Generate all plots from results using Phase 9 plotting utilities
+- Save to file if output_path provided
+- Return matplotlib figure object
+
+#### TDD Sequence:
+
+**Test 1**: `test_plot_results_creates_figure`
+- Create synthetic signal and results
+- Call plot_results
+- Assert figure created without errors
+
+**Test 2**: `test_plot_results_saves_to_file`
+- Call plot_results with output_path
+- Assert file created
+
+---
+
 ### Phase 11: Documentation
 **Priority**: HIGH  
 **Estimated Duration**: 3-4 hours
