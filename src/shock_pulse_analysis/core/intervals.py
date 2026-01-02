@@ -249,13 +249,14 @@ def find_t_E(
         t_center = (t_e[0] + t_e[1]) / 2
         return (t_center, t_center)
 
-    # Find last index above threshold
-    # T_E starts at T_e start (shock onset) per convention
-    # T_E ends at last occurrence above A_pk/CF threshold
+    # Find first and last indices above threshold
+    # Per MIL-STD-810H: "T_E is identified by the interval between the first
+    # occurrence of A_pk/CF and the last occurrence of A_pk/CF"
     indices_above = np.where(above_threshold)[0]
+    first_idx = indices_above[0]
     last_idx = indices_above[-1]
 
-    t_E_start = t_e[0]  # T_E shares start with T_e
+    t_E_start = float(time_in_te[first_idx])
     t_E_end = float(time_in_te[last_idx])
 
     return (t_E_start, t_E_end)
