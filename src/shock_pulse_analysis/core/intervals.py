@@ -10,6 +10,50 @@ from __future__ import annotations
 import numpy as np
 
 
+def _find_zero_crossing_backward(signal: np.ndarray, start_idx: int) -> int:
+    """
+    Search backward from start_idx to find the nearest zero-crossing.
+
+    Parameters
+    ----------
+    signal : np.ndarray
+        The signal array.
+    start_idx : int
+        Index to start searching backward from.
+
+    Returns
+    -------
+    int
+        Index of the sample just after the zero-crossing, or start_idx if none found.
+    """
+    for i in range(start_idx - 1, -1, -1):
+        if signal[i] * signal[i + 1] <= 0:
+            return i + 1
+    return start_idx
+
+
+def _find_zero_crossing_forward(signal: np.ndarray, start_idx: int) -> int:
+    """
+    Search forward from start_idx to find the nearest zero-crossing.
+
+    Parameters
+    ----------
+    signal : np.ndarray
+        The signal array.
+    start_idx : int
+        Index to start searching forward from.
+
+    Returns
+    -------
+    int
+        Index of the sample just after the zero-crossing, or start_idx if none found.
+    """
+    for i in range(start_idx, len(signal) - 1):
+        if signal[i] * signal[i + 1] <= 0:
+            return i + 1
+    return start_idx
+
+
 def find_t_pre(
     signal: np.ndarray,
     time: np.ndarray,
@@ -64,16 +108,7 @@ def find_t_pre(
 
         # Walk backwards to find the zero crossing before this point
         # Per MIL-STD-810H, T_e starts at the zero-crossing
-        zero_crossing_idx = first_above
-        for i in range(first_above - 1, -1, -1):
-            # Check for sign change (zero crossing)
-            if signal[i] * signal[i + 1] <= 0:
-                zero_crossing_idx = i + 1
-                break
-            # Also stop if we're back in the noise floor
-            if irms[i] < noise_rms:
-                zero_crossing_idx = i + 1
-                break
+        zero_crossing_idx = _find_zero_crossing_backward(signal, first_above)
 
         t_pre_end = float(time[zero_crossing_idx])
         return (t_pre_start, t_pre_end)
@@ -147,16 +182,7 @@ def find_t_e(
 
     # Walk backwards to find the zero crossing before this point
     # Per MIL-STD-810H, T_e starts at the zero-crossing
-    zero_crossing_idx = first_above
-    for i in range(first_above - 1, -1, -1):
-        # Check for sign change (zero crossing)
-        if signal[i] * signal[i + 1] <= 0:
-            zero_crossing_idx = i + 1
-            break
-        # Also stop if we're back in the noise floor
-        if irms[i] < noise_rms:
-            zero_crossing_idx = i + 1
-            break
+    zero_crossing_idx = _find_zero_crossing_backward(signal, first_above)
 
     t_e_start = float(time[zero_crossing_idx])
 
@@ -170,16 +196,7 @@ def find_t_e(
 
         # Walk forward to find the zero crossing after this point
         # Per MIL-STD-810H, T_e ends at the zero-crossing
-        zero_crossing_idx = last_above_20db
-        for i in range(last_above_20db, len(signal) - 1):
-            # Check for sign change (zero crossing)
-            if signal[i] * signal[i + 1] <= 0:
-                zero_crossing_idx = i + 1
-                break
-            # Also stop if we're deep in the noise floor
-            if irms[i] < noise_rms:
-                zero_crossing_idx = i
-                break
+        zero_crossing_idx = _find_zero_crossing_forward(signal, last_above_20db)
 
         t_e_end = float(time[zero_crossing_idx])
     else:
