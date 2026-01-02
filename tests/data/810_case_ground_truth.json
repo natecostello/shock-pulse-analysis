@@ -1,0 +1,42 @@
+{
+  "description": "MIL-STD-810H Method 516.8 example shock pulse with added noise",
+  "source_file": "810_case_time_series.csv",
+  "sample_rate_hz": 20000,
+  "noise": {
+    "type": "gaussian",
+    "rms": 0.11299417524656005,
+    "snr_db": 50,
+    "random_seed": 42
+  },
+  "peak": {
+    "amplitude_g": 35.731895611134775,
+    "time_s": 0.030450000000000005
+  },
+  "crest_factor": 2.9486879054702766,
+  "intervals": {
+    "t_pre": {
+      "start_s": -0.05,
+      "end_s": 0.0,
+      "description": "Pre-shock noise region"
+    },
+    "t_e": {
+      "start_s": 0.0,
+      "end_s": 0.7078,
+      "duration_s": 0.7078,
+      "criterion": "-20dB below peak IRMS",
+      "description": "Shock duration"
+    },
+    "t_E": {
+      "start_s": 0.0,
+      "end_s": 0.15875,
+      "duration_s": 0.15875,
+      "threshold_g": 12.11789675836718,
+      "description": "Energy concentration interval (A_pk/CF)"
+    },
+    "t_post": {
+      "start_s": 0.7078,
+      "end_s": 1.00095,
+      "description": "Post-shock region"
+    }
+  }
+}
