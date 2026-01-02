@@ -972,7 +972,133 @@ Before proceeding with implementation, the following interpretation questions fr
 
 ---
 
-### Phase 11: Documentation
+### Phase 11: Code Review & Refactoring
+**Priority**: HIGH  
+**Estimated Duration**: 2-4 hours
+
+#### Rationale:
+After all core functionality is implemented, conduct a comprehensive review to ensure
+the package is lean, focused, and leverages existing libraries appropriately.
+
+#### Tasks:
+
+1. **Leverage scipy functionality**
+   - Replace `remove_dc_offset` linear detrending with `scipy.signal.detrend`
+   - Evaluate other custom implementations for scipy equivalents
+   - Remove redundant code that duplicates well-tested library functions
+
+2. **Scope Review - Filtering**
+   - Evaluate whether filtering functions belong in this package:
+     - `apply_highpass_filter` - likely out of scope
+     - `apply_bandpass_filter` - likely out of scope
+   - Package purpose: **feature extraction** from shock pulses per MIL-STD-810H
+   - Users likely have their own preprocessing pipelines
+   - Consider deprecating or moving to a separate "extras" module
+
+3. **API Simplification**
+   - Review public API for unnecessary complexity
+   - Ensure all exported functions directly support MIL-STD-810H analysis
+   - Consider removing utility functions that don't add significant value
+
+4. **Dependency Review**
+   - Verify all dependencies are necessary
+   - Remove unused imports
+   - Check for lighter alternatives where appropriate
+
+5. **Code Deduplication**
+   - Identify repeated patterns
+   - Extract common functionality
+   - Ensure DRY principles followed
+
+6. **Performance Review**
+   - Profile critical paths
+   - Optimize if necessary
+   - Document any performance trade-offs
+
+#### Expected Outcomes:
+- Leaner, more focused package
+- Better leverage of battle-tested scipy functions
+- Clearer scope aligned with MIL-STD-810H requirements
+- Improved maintainability
+
+---
+
+### Phase 12: Testing & Coverage
+**Priority**: CRITICAL  
+**Estimated Duration**: 2-3 hours
+
+#### Tasks:
+
+1. **Run all tests**
+   ```bash
+   python -m unittest discover tests/
+   ```
+
+2. **Measure coverage**
+   ```bash
+   coverage run -m unittest discover tests/
+   coverage report
+   coverage html
+   ```
+
+3. **Verify ≥90% coverage**
+   - Identify untested code
+   - Add tests to reach target
+   - Document any intentional exclusions
+
+4. **Test edge cases**
+   - Empty inputs
+   - Single-point signals
+   - All-zero signals
+   - Extremely noisy signals
+   - Clipped signals
+
+5. **Integration tests**
+   - Full pipeline tests
+   - Multiple file formats
+   - Various configurations
+
+---
+
+### Phase 13: Code Quality & Compliance
+**Priority**: HIGH  
+**Estimated Duration**: 1-2 hours
+
+#### Tasks:
+
+1. **Run black formatter**
+   ```bash
+   black src/ tests/
+   ```
+
+2. **Run isort**
+   ```bash
+   isort src/ tests/
+   ```
+
+3. **Run flake8 linter**
+   ```bash
+   flake8 src/ tests/ --max-line-length=88
+   ```
+
+4. **Run mypy type checker**
+   ```bash
+   mypy src/
+   ```
+
+5. **Fix all issues**
+   - Address linting errors
+   - Fix type hint issues
+   - Ensure PEP 8 compliance
+
+6. **Review docstrings**
+   - Verify PEP 257 compliance
+   - Complete all docstrings
+   - Add missing type hints
+
+---
+
+### Phase 14: Documentation
 **Priority**: HIGH  
 **Estimated Duration**: 3-4 hours
 
@@ -1008,7 +1134,7 @@ Before proceeding with implementation, the following interpretation questions fr
 
 ---
 
-### Phase 12: Jupyter Notebook Demonstration
+### Phase 15: Jupyter Notebook Demonstration
 **Priority**: HIGH  
 **Estimated Duration**: 3-4 hours
 
@@ -1061,82 +1187,7 @@ Before proceeding with implementation, the following interpretation questions fr
 
 ---
 
-### Phase 13: Testing & Coverage
-**Priority**: CRITICAL  
-**Estimated Duration**: 2-3 hours
-
-#### Tasks:
-
-1. **Run all tests**
-   ```bash
-   python -m unittest discover tests/
-   ```
-
-2. **Measure coverage**
-   ```bash
-   coverage run -m unittest discover tests/
-   coverage report
-   coverage html
-   ```
-
-3. **Verify ≥90% coverage**
-   - Identify untested code
-   - Add tests to reach target
-   - Document any intentional exclusions
-
-4. **Test edge cases**
-   - Empty inputs
-   - Single-point signals
-   - All-zero signals
-   - Extremely noisy signals
-   - Clipped signals
-
-5. **Integration tests**
-   - Full pipeline tests
-   - Multiple file formats
-   - Various configurations
-
----
-
-### Phase 14: Code Quality & Compliance
-**Priority**: HIGH  
-**Estimated Duration**: 1-2 hours
-
-#### Tasks:
-
-1. **Run black formatter**
-   ```bash
-   black src/ tests/
-   ```
-
-2. **Run isort**
-   ```bash
-   isort src/ tests/
-   ```
-
-3. **Run flake8 linter**
-   ```bash
-   flake8 src/ tests/ --max-line-length=88
-   ```
-
-4. **Run mypy type checker**
-   ```bash
-   mypy src/
-   ```
-
-5. **Fix all issues**
-   - Address linting errors
-   - Fix type hint issues
-   - Ensure PEP 8 compliance
-
-6. **Review docstrings**
-   - Verify PEP 257 compliance
-   - Complete all docstrings
-   - Add missing type hints
-
----
-
-### Phase 15: Example Scripts
+### Phase 16: Example Scripts
 **Priority**: MEDIUM  
 **Estimated Duration**: 1-2 hours
 
@@ -1160,7 +1211,7 @@ Before proceeding with implementation, the following interpretation questions fr
 
 ---
 
-### Phase 16: Package Distribution Preparation
+### Phase 17: Package Distribution Preparation
 **Priority**: MEDIUM  
 **Estimated Duration**: 1-2 hours
 
@@ -1192,57 +1243,6 @@ Before proceeding with implementation, the following interpretation questions fr
    - Create new venv
    - Install from wheel
    - Run basic tests
-
----
-
-### Phase 17: Code Review & Refactoring
-**Priority**: HIGH  
-**Estimated Duration**: 2-4 hours
-
-#### Rationale:
-After all core functionality is implemented, conduct a comprehensive review to ensure
-the package is lean, focused, and leverages existing libraries appropriately.
-
-#### Tasks:
-
-1. **Leverage scipy functionality**
-   - Replace `remove_dc_offset` linear detrending with `scipy.signal.detrend`
-   - Evaluate other custom implementations for scipy equivalents
-   - Remove redundant code that duplicates well-tested library functions
-
-2. **Scope Review - Filtering**
-   - Evaluate whether filtering functions belong in this package:
-     - `apply_highpass_filter` - likely out of scope
-     - `apply_bandpass_filter` - likely out of scope
-   - Package purpose: **feature extraction** from shock pulses per MIL-STD-810H
-   - Users likely have their own preprocessing pipelines
-   - Consider deprecating or moving to a separate "extras" module
-
-3. **API Simplification**
-   - Review public API for unnecessary complexity
-   - Ensure all exported functions directly support MIL-STD-810H analysis
-   - Consider removing utility functions that don't add significant value
-
-4. **Dependency Review**
-   - Verify all dependencies are necessary
-   - Remove unused imports
-   - Check for lighter alternatives where appropriate
-
-5. **Code Deduplication**
-   - Identify repeated patterns
-   - Extract common functionality
-   - Ensure DRY principles followed
-
-6. **Performance Review**
-   - Profile critical paths
-   - Optimize if necessary
-   - Document any performance trade-offs
-
-#### Expected Outcomes:
-- Leaner, more focused package
-- Better leverage of battle-tested scipy functions
-- Clearer scope aligned with MIL-STD-810H requirements
-- Improved maintainability
 
 ---
 
