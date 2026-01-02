@@ -6,9 +6,9 @@ shock pulse time series.
 """
 
 import numpy as np
+from scipy.signal import detrend
 
-# scipy.signal.detrend will be used in implementation
-# from scipy.signal import detrend
+from shock_pulse_analysis.core.validators import validate_signal_time
 
 
 def compute_irms(signal: np.ndarray, time: np.ndarray) -> np.ndarray:
@@ -32,6 +32,8 @@ def compute_irms(signal: np.ndarray, time: np.ndarray) -> np.ndarray:
 
     Raises
     ------
+    TypeError
+        If signal or time is not a numpy ndarray.
     ValueError
         If signal and time arrays have different lengths or are empty.
 
@@ -46,4 +48,12 @@ def compute_irms(signal: np.ndarray, time: np.ndarray) -> np.ndarray:
     - "It is not recommended that the instantaneous rms values be smoothed
       through short-time-averaging." (§3.2)
     """
-    raise NotImplementedError("compute_irms not yet implemented")
+    validate_signal_time(signal, time)
+
+    # Remove DC offset
+    signal_detrended = detrend(signal, type="constant")
+
+    # Compute point-by-point IRMS: sqrt(a(t)²) = |a(t)|
+    irms = np.abs(signal_detrended)
+
+    return irms
