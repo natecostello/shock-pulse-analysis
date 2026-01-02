@@ -12,30 +12,30 @@
     "amplitude_g": 35.731895611134775,
     "time_s": 0.030450000000000005
   },
-  "crest_factor": 2.9486879054702766,
+  "crest_factor": 3.0771249693725493,
   "intervals": {
     "t_pre": {
       "start_s": -0.05,
-      "end_s": 0.0,
+      "end_s": 0.0005000000000000004,
       "description": "Pre-shock noise region"
     },
     "t_e": {
-      "start_s": 0.0,
-      "end_s": 0.8732,
-      "duration_s": 0.8732,
+      "start_s": 0.0005000000000000004,
+      "end_s": 0.885,
+      "duration_s": 0.8845000000000001,
       "criterion": "-20dB below peak IRMS",
       "description": "Shock duration",
-      "note": "Computed from noisy signal (realistic measurement)"
+      "note": "Zero-crossing based per MIL-STD-810H"
     },
     "t_E": {
-      "start_s": 0.0,
-      "end_s": 0.15875,
-      "duration_s": 0.15875,
-      "threshold_g": 12.11789675836718,
+      "start_s": 0.0121,
+      "end_s": 0.15885,
+      "duration_s": 0.14675,
+      "threshold_g": 11.602837548249347,
       "description": "Energy concentration interval (A_pk/CF)"
     },
     "t_post": {
-      "start_s": 0.8732,
+      "start_s": 0.885,
       "end_s": 1.00095,
       "description": "Post-shock region"
     }
