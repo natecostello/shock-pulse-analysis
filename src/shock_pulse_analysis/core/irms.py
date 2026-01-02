@@ -6,6 +6,7 @@ shock pulse time series.
 """
 
 import numpy as np
+
 # scipy.signal.detrend will be used in implementation
 # from scipy.signal import detrend
 
