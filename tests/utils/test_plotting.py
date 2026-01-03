@@ -39,15 +39,15 @@ class TestPlotShockAnalysis(unittest.TestCase):
 
         self.assertIsInstance(fig, matplotlib.figure.Figure)
 
-    def test_default_two_subplots(self):
-        """Default creates two subplots (full and zoom)."""
+    def test_default_single_subplot(self):
+        """Default creates single subplot (no zoom)."""
         fig = plot_shock_analysis(self.signal, self.time, self.results)
-        self.assertEqual(len(fig.axes), 2)
-
-    def test_show_zoom_false_single_subplot(self):
-        """show_zoom=False creates single subplot."""
-        fig = plot_shock_analysis(self.signal, self.time, self.results, show_zoom=False)
         self.assertEqual(len(fig.axes), 1)
+
+    def test_show_zoom_true_two_subplots(self):
+        """show_zoom=True creates two subplots."""
+        fig = plot_shock_analysis(self.signal, self.time, self.results, show_zoom=True)
+        self.assertEqual(len(fig.axes), 2)
 
     def test_custom_figsize(self):
         """Custom figsize is applied."""

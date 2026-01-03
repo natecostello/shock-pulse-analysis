@@ -17,7 +17,7 @@ def plot_shock_analysis(
     time: np.ndarray,
     results: dict,
     figsize: tuple = (14, 8),
-    show_zoom: bool = True,
+    show_zoom: bool = False,
 ):
     """
     Generate visualization of shock analysis results.
@@ -39,7 +39,7 @@ def plot_shock_analysis(
         Figure size (width, height) in inches. Default (14, 8).
     show_zoom : bool, optional
         If True, show a second subplot zoomed on the shock region.
-        Default True.
+        Default False.
 
     Returns
     -------
@@ -101,56 +101,39 @@ def plot_shock_analysis(
         t_pre_end,
         alpha=0.2,
         color="gray",
-        label=f"T_pre [{t_pre_start:.2f}, {t_pre_end:.3f}] s",
+        label=f"T_pre [{t_pre_start:.4f}, {t_pre_end:.4f}] s",
     )
     ax.axvspan(
         t_e_start,
         t_e_end,
         alpha=0.15,
         color="blue",
-        label=f"T_e [{t_e_start:.3f}, {t_e_end:.3f}] s "
-        f"(duration={t_e_duration:.3f} s)",
+        label=f"T_e [{t_e_start:.4f}, {t_e_end:.4f}] s",
     )
     ax.axvspan(
         t_E_start,
         t_E_end,
         alpha=0.3,
         color="red",
-        label=f"T_E [{t_E_start:.3f}, {t_E_end:.3f}] s "
-        f"(duration={t_E_duration:.3f} s)",
+        label=f"T_E [{t_E_start:.4f}, {t_E_end:.4f}] s",
     )
     ax.axvspan(
         t_post_start,
         t_post_end,
         alpha=0.15,
         color="green",
-        label=f"T_post [{t_post_start:.3f}, {t_post_end:.2f}] s",
-    )
-
-    # Mark shock onset and T_E start
-    ax.axvline(
-        x=t_e_start,
-        color="black",
-        linestyle="-",
-        linewidth=2,
-        label=f"T_e start: {t_e_start:.3f} s",
-    )
-    ax.axvline(
-        x=t_E_start,
-        color="red",
-        linestyle="-",
-        linewidth=1.5,
-        alpha=0.8,
-        label=f"T_E start: {t_E_start:.3f} s",
+        label=f"T_post [{t_post_start:.4f}, {t_post_end:.4f}] s",
     )
 
     # Mark peak
     ax.plot(
         peak_time,
         peak_amplitude,
-        "r*",
-        markersize=15,
-        label=f"Peak: {peak_amplitude:.1f} G @ {peak_time:.3f} s",
+        "ro",
+        markersize=8,
+        markerfacecolor="none",
+        markeredgewidth=1.5,
+        label=f"Peak: {peak_amplitude:.2f} G @ {peak_time:.4f} s",
     )
 
     # Horizontal lines for thresholds
@@ -179,14 +162,18 @@ def plot_shock_analysis(
 
         # Shade T_e and T_E
         ax.axvspan(
-            t_e_start, t_e_end, alpha=0.1, color="blue", label="T_e (shock duration)"
+            t_e_start,
+            t_e_end,
+            alpha=0.1,
+            color="blue",
+            label=f"T_e [{t_e_start:.4f}, {t_e_end:.4f}] s",
         )
         ax.axvspan(
             t_E_start,
             t_E_end,
             alpha=0.3,
             color="red",
-            label="T_E (energy concentration)",
+            label=f"T_E [{t_E_start:.4f}, {t_E_end:.4f}] s",
         )
 
         # Mark thresholds
@@ -195,47 +182,19 @@ def plot_shock_analysis(
             color="red",
             linestyle="--",
             linewidth=1.5,
-            label=f"A_pk/CF = {t_E_threshold:.1f} G",
+            label=f"A_pk/CF = {t_E_threshold:.2f} G",
         )
         ax.axhline(y=-t_E_threshold, color="red", linestyle="--", linewidth=1.5)
-
-        # Mark starts and ends
-        ax.axvline(
-            x=t_e_start,
-            color="black",
-            linestyle="-",
-            linewidth=2,
-            label=f"T_e start: {t_e_start:.3f} s",
-        )
-        ax.axvline(
-            x=t_E_start,
-            color="red",
-            linestyle="-",
-            linewidth=2,
-            label=f"T_E start: {t_E_start:.3f} s",
-        )
-        ax.axvline(
-            x=t_E_end,
-            color="red",
-            linestyle=":",
-            linewidth=2,
-            label=f"T_E end: {t_E_end:.3f} s",
-        )
-        ax.axvline(
-            x=t_e_end,
-            color="blue",
-            linestyle=":",
-            linewidth=2,
-            label=f"T_e end: {t_e_end:.3f} s",
-        )
 
         # Mark peak
         ax.plot(
             peak_time,
             peak_amplitude,
-            "r*",
-            markersize=15,
-            label=f"A_pk = {peak_amplitude:.1f} G",
+            "ro",
+            markersize=8,
+            markerfacecolor="none",
+            markeredgewidth=1.5,
+            label=f"A_pk = {peak_amplitude:.2f} G",
         )
 
         ax.set_xlabel("Time (s)", fontsize=12)
